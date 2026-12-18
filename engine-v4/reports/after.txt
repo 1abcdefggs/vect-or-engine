@@ -1,0 +1,80 @@
+check_pairing: spec=spec/after.json name=after (improved proposal)
+[PASS] C1 file manifest.json read by open_package
+[PASS] C1 file manifest.audit.json read by open_package
+[PASS] C1 file wn.json read by load_lexicon
+[PASS] C1 file ext.wn.json read by load_lexicon
+[PASS] C1 file ground.jsonl read by load_ground
+[PASS] C1 file map.json read by load_mappings
+[PASS] C1 file graph.json read by load_graph
+[PASS] C1 file decomp.json read by load_lexicon
+[PASS] C1 file vec.safetensors read by load_vectors
+[PASS] C1 file vec.json read by load_vectors
+[PASS] C1 file guidance.md not read; listed in engine_ignores
+[PASS] C1 file guidance.json read by load_rules
+[PASS] C1 file template.json read by load_templates
+[PASS] C1 file intent.json read by load_intent
+[PASS] C1 file carryover.json read by load_lexicon
+[PASS] C1 file exceptions.json read by load_rules
+[PASS] C1 file corrections.json read by load_lexicon
+[PASS] C1 file proposals.json not read; listed in engine_ignores
+[PASS] C1 file registry read by load_registry
+[PASS] C1 file ime.tsv not read; listed in engine_ignores
+[PASS] C2 load open_package reads manifest.json, manifest.audit.json
+[PASS] C2 load load_lexicon reads wn.json, ext.wn.json, carryover.json, corrections.json, decomp.json
+[PASS] C2 load load_vectors reads vec.safetensors, vec.json
+[PASS] C2 load load_rules reads guidance.json, exceptions.json
+[PASS] C2 load load_intent reads intent.json
+[PASS] C2 load load_templates reads template.json
+[PASS] C2 load load_mappings reads map.json
+[PASS] C2 load load_graph reads graph.json
+[PASS] C2 load load_registry reads registry
+[PASS] C2 load load_ground reads ground.jsonl
+[PASS] C2 query set_settings exempt (empty requires, provides=settings)
+[PASS] C2 query build_index reaches loader(s) load_vectors, open_package
+[PASS] C2 query kb_info reaches loader(s) open_package
+[PASS] C2 query lookup reaches loader(s) load_lexicon, open_package
+[PASS] C2 query prefix reaches loader(s) load_lexicon, open_package
+[PASS] C2 query analyze reaches loader(s) load_lexicon, open_package
+[PASS] C2 query search_space reaches loader(s) load_vectors, open_package
+[PASS] C2 query resolve reaches loader(s) load_lexicon, load_mappings, load_registry, open_package
+[PASS] C2 query members_of reaches loader(s) load_lexicon, load_mappings, load_registry, open_package
+[PASS] C2 query mappings reaches loader(s) load_mappings, open_package
+[PASS] C2 query related reaches loader(s) load_graph, load_lexicon, load_mappings, load_registry, open_package
+[PASS] C2 query check_rules reaches loader(s) load_rules, open_package
+[PASS] C2 query rank reaches loader(s) load_intent, open_package
+[PASS] C2 query explain reaches loader(s) load_ground, open_package
+[PASS] C2 query fill_template reaches loader(s) load_templates, open_package
+[PASS] C2 query infer reaches loader(s) load_graph, load_ground, load_intent, load_lexicon, load_mappings, load_registry, load_rules, load_templates, load_vectors, open_package
+[PASS] C3 stage pre file intent.json reachable via load_intent, load_templates
+[PASS] C3 stage pre file template.json reachable via load_intent, load_templates
+[PASS] C3 stage 0 file wn.json reachable via analyze
+[PASS] C3 stage 0b file wn.json reachable via analyze, lookup, prefix
+[PASS] C3 stage 0b file decomp.json reachable via analyze, lookup, prefix
+[PASS] C3 stage 1 file vec.safetensors reachable via search_space
+[PASS] C3 stage 1 file vec.json reachable via search_space
+[PASS] C3 stage 1 file manifest.json reachable via search_space
+[PASS] C3 stage 2 file wn.json reachable via resolve, members_of, mappings
+[PASS] C3 stage 2 file map.json reachable via resolve, members_of, mappings
+[PASS] C3 stage 2 file registry reachable via resolve, members_of, mappings
+[PASS] C3 stage 3 file wn.json reachable via related
+[PASS] C3 stage 3 file graph.json reachable via related
+[PASS] C3 stage 3 file registry reachable via related
+[PASS] C3 stage 4 file guidance.json reachable via check_rules
+[PASS] C3 stage 4 file exceptions.json reachable via check_rules
+[PASS] C3 stage 5 file intent.json reachable via rank
+[PASS] C3 stage 6 file manifest.json reachable via explain
+[PASS] C3 stage 6 file ground.jsonl reachable via explain
+[PASS] C3 stage 7 file template.json reachable via fill_template
+[PASS] C4 no file is read by two or more loaders
+[PASS] C5 no overlapping provides values
+[INFO] C6 entrypoint load_rules status=provisional
+[INFO] C6 entrypoint load_intent status=provisional
+[INFO] C6 entrypoint load_templates status=provisional
+[INFO] C6 entrypoint check_rules status=provisional
+[INFO] C6 entrypoint rank status=provisional
+[INFO] C6 entrypoint fill_template status=provisional
+[PASS] C7 every stage has at least one via entrypoint
+--- z3 model (C1, C3) ---
+Z3 C1 unsat: Not(And(all files covered)) is unsatisfiable; all files covered
+Z3 C3 unsat: Not(And(all stage/file pairs covered)) is unsatisfiable; all pairs covered
+SUMMARY PASS=69 FAIL=0 WARN=0 INFO=6

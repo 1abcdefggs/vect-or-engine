@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/vect-engine-core", "crates/vect-engine-napi"]
+
+[workspace.package]
+edition = "2021"
+version = "0.0.1"
+publish = false
+rust-version = "1.88"

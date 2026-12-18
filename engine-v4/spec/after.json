@@ -1,0 +1,584 @@
+{
+ "name": "after (improved proposal)",
+ "files": [
+  {
+   "id": "manifest.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "manifest.audit.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "wn.json",
+   "layer": "L1-L5,L8",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "ext.wn.json",
+   "layer": "L1-L5",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "ground.jsonl",
+   "layer": "L0",
+   "written_by": "Studio",
+   "in_shared_export": false
+  },
+  {
+   "id": "map.json",
+   "layer": "L4",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "graph.json",
+   "layer": "L8",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "decomp.json",
+   "layer": "L1-L2",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "vec.safetensors",
+   "layer": "L6",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "vec.json",
+   "layer": "L6",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "guidance.md",
+   "layer": "L7",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "guidance.json",
+   "layer": "L7",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "template.json",
+   "layer": "L9",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "intent.json",
+   "layer": "L10",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "carryover.json",
+   "layer": "L1",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "exceptions.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "corrections.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "proposals.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true
+  },
+  {
+   "id": "registry",
+   "layer": "-",
+   "written_by": "external",
+   "in_shared_export": true
+  },
+  {
+   "id": "ime.tsv",
+   "layer": "L1",
+   "written_by": "Studio",
+   "in_shared_export": true
+  }
+ ],
+ "entrypoints": [
+  {
+   "id": "open_package",
+   "napi": "open_package",
+   "kind": "load",
+   "reads": [
+    "manifest.json",
+    "manifest.audit.json"
+   ],
+   "requires": [],
+   "status": "decided",
+   "provides": "open_package"
+  },
+  {
+   "id": "load_lexicon",
+   "napi": "load_lexicon",
+   "kind": "load",
+   "reads": [
+    "wn.json",
+    "ext.wn.json",
+    "carryover.json",
+    "corrections.json",
+    "decomp.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_lexicon"
+  },
+  {
+   "id": "load_vectors",
+   "napi": "load_vectors",
+   "kind": "load",
+   "reads": [
+    "vec.safetensors",
+    "vec.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_vectors"
+  },
+  {
+   "id": "load_rules",
+   "napi": "load_rules",
+   "kind": "load",
+   "reads": [
+    "guidance.json",
+    "exceptions.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "provisional",
+   "provides": "load_rules"
+  },
+  {
+   "id": "load_intent",
+   "napi": "load_intent",
+   "kind": "load",
+   "reads": [
+    "intent.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "provisional",
+   "provides": "load_intent"
+  },
+  {
+   "id": "load_templates",
+   "napi": "load_templates",
+   "kind": "load",
+   "reads": [
+    "template.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "provisional",
+   "provides": "load_templates"
+  },
+  {
+   "id": "load_mappings",
+   "napi": "load_mappings",
+   "kind": "load",
+   "reads": [
+    "map.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_mappings"
+  },
+  {
+   "id": "load_graph",
+   "napi": "load_graph",
+   "kind": "load",
+   "reads": [
+    "graph.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_graph"
+  },
+  {
+   "id": "load_registry",
+   "napi": "load_registry",
+   "kind": "load",
+   "reads": [
+    "registry"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_registry"
+  },
+  {
+   "id": "load_ground",
+   "napi": "load_ground",
+   "kind": "load",
+   "reads": [
+    "ground.jsonl"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "load_ground"
+  },
+  {
+   "id": "set_settings",
+   "napi": "set_settings",
+   "kind": "query",
+   "reads": [],
+   "requires": [],
+   "status": "decided",
+   "provides": "settings"
+  },
+  {
+   "id": "build_index",
+   "napi": "build_index",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_vectors"
+   ],
+   "status": "decided",
+   "provides": "build_index"
+  },
+  {
+   "id": "kb_info",
+   "napi": "kb_info",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "kb_info"
+  },
+  {
+   "id": "lookup",
+   "napi": "lookup",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon"
+   ],
+   "status": "decided",
+   "provides": "lookup"
+  },
+  {
+   "id": "prefix",
+   "napi": "prefix",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon"
+   ],
+   "status": "decided",
+   "provides": "prefix"
+  },
+  {
+   "id": "analyze",
+   "napi": "analyze",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon"
+   ],
+   "status": "decided",
+   "provides": "stage0-0b"
+  },
+  {
+   "id": "search_space",
+   "napi": "search_space",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_vectors",
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "stage1"
+  },
+  {
+   "id": "resolve",
+   "napi": "resolve",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_mappings",
+    "load_registry"
+   ],
+   "status": "decided",
+   "provides": "node->C"
+  },
+  {
+   "id": "members_of",
+   "napi": "members_of",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_mappings",
+    "load_registry"
+   ],
+   "status": "decided",
+   "provides": "C->nodes"
+  },
+  {
+   "id": "mappings",
+   "napi": "mappings",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_mappings"
+   ],
+   "status": "decided",
+   "provides": "rows-of-node"
+  },
+  {
+   "id": "related",
+   "napi": "related",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_graph",
+    "load_registry",
+    "resolve"
+   ],
+   "status": "decided",
+   "provides": "stage3"
+  },
+  {
+   "id": "check_rules",
+   "napi": "check_rules",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_rules"
+   ],
+   "status": "provisional",
+   "provides": "stage4"
+  },
+  {
+   "id": "rank",
+   "napi": "rank",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_intent",
+    "set_settings"
+   ],
+   "status": "provisional",
+   "provides": "stage5"
+  },
+  {
+   "id": "explain",
+   "napi": "explain",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "open_package",
+    "load_ground"
+   ],
+   "status": "decided",
+   "provides": "stage6"
+  },
+  {
+   "id": "fill_template",
+   "napi": "fill_template",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_templates"
+   ],
+   "status": "provisional",
+   "provides": "stage7"
+  },
+  {
+   "id": "infer",
+   "napi": "infer",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "analyze",
+    "search_space",
+    "resolve",
+    "related",
+    "check_rules",
+    "rank",
+    "explain",
+    "fill_template"
+   ],
+   "status": "decided",
+   "provides": "pipeline"
+  }
+ ],
+ "stages": [
+  {
+   "id": "pre",
+   "name": "Read goal and template",
+   "needs": [
+    "intent.json",
+    "template.json"
+   ],
+   "via": [
+    "load_intent",
+    "load_templates"
+   ]
+  },
+  {
+   "id": "0",
+   "name": "Analyze input",
+   "needs": [
+    "wn.json"
+   ],
+   "via": [
+    "analyze"
+   ]
+  },
+  {
+   "id": "0b",
+   "name": "Look up terms in dictionary",
+   "needs": [
+    "wn.json",
+    "decomp.json"
+   ],
+   "via": [
+    "analyze",
+    "lookup",
+    "prefix"
+   ]
+  },
+  {
+   "id": "1",
+   "name": "Candidates per dictionary",
+   "needs": [
+    "vec.safetensors",
+    "vec.json",
+    "manifest.json"
+   ],
+   "via": [
+    "search_space"
+   ]
+  },
+  {
+   "id": "2",
+   "name": "Align to common ID",
+   "needs": [
+    "wn.json",
+    "map.json",
+    "registry"
+   ],
+   "via": [
+    "resolve",
+    "members_of",
+    "mappings"
+   ]
+  },
+  {
+   "id": "3",
+   "name": "Traverse relations",
+   "needs": [
+    "wn.json",
+    "graph.json",
+    "registry"
+   ],
+   "via": [
+    "related"
+   ]
+  },
+  {
+   "id": "4",
+   "name": "Check rules",
+   "needs": [
+    "guidance.json",
+    "exceptions.json"
+   ],
+   "via": [
+    "check_rules"
+   ]
+  },
+  {
+   "id": "5",
+   "name": "Rank",
+   "needs": [
+    "intent.json"
+   ],
+   "via": [
+    "rank"
+   ]
+  },
+  {
+   "id": "6",
+   "name": "Return with evidence",
+   "needs": [
+    "manifest.json",
+    "ground.jsonl"
+   ],
+   "via": [
+    "explain"
+   ]
+  },
+  {
+   "id": "7",
+   "name": "Fill template slots",
+   "needs": [
+    "template.json"
+   ],
+   "via": [
+    "fill_template"
+   ]
+  }
+ ],
+ "engine_ignores": [
+  {
+   "file": "guidance.md",
+   "reason": "Editor UI shows it; engine does not read"
+  },
+  {
+   "file": "proposals.json",
+   "reason": "Studio-only"
+  },
+  {
+   "file": "ime.tsv",
+   "reason": "IME, not engine"
+  }
+ ]
+}
