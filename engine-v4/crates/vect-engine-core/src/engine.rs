@@ -66,7 +66,7 @@ impl Engine {
     pub fn members_of(&self, c: &CommonId) -> Result<Vec<NodeRef>> { self.concepts.members_of(c) }
     pub fn mappings(&self, n: &NodeRef) -> Result<Vec<EdgeRow>> { self.concepts.mappings(n) }
     pub fn related(&self, n: &NodeRef, o: &TraverseOpts) -> Result<Vec<Path>> { self.graph.related(n, o, &self.concepts) } // stage 3
-    pub fn check_rules(&self, _candidate: &str) -> Result<crate::rules::RuleOutcome> { Err(EngineError::Provisional("check_rules")) } // stage 4
+    pub fn check_rules(&self, _target: &crate::rules::RuleTarget) -> Result<crate::rules::RuleOutcome> { Err(EngineError::Provisional("check_rules")) } // stage 4
     pub fn rank(&self, _c: Vec<Ranked>) -> Result<Vec<Ranked>> { Err(EngineError::Provisional("rank")) } // stage 5
     pub fn explain(&self, ids: &[String]) -> Result<Vec<Provenance>> { self.ground.provenance(ids) } // stage 6
     pub fn fill_template(&self, _name: &str, _r: &[Ranked]) -> Result<serde_json::Value> { Err(EngineError::Provisional("fill_template")) } // stage 7

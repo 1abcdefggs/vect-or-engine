@@ -44,7 +44,8 @@ fn queries_before_open_package_say_so() {
 #[test]
 fn provisional_layers_report_provisional_not_unimplemented() {
     let e = Engine::new();
-    assert!(matches!(e.check_rules("x"), Err(EngineError::Provisional(_))));
+    let target = vect_engine_core::rules::RuleTarget { text: "x".into(), node: None };
+    assert!(matches!(e.check_rules(&target), Err(EngineError::Provisional(_))));
     assert!(matches!(e.rank(vec![]), Err(EngineError::Provisional(_))));
     assert!(matches!(e.fill_template("t", &[]), Err(EngineError::Provisional(_))));
 }
