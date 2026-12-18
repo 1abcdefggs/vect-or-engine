@@ -14,6 +14,11 @@ fn err(e: EngineError) -> Error {
     Error::new(Status::GenericFailure, e.to_string())
 }
 
+/// WHY: `as u32` would wrap a count above u32::MAX into a small wrong number; fail loudly instead.
+fn count(n: usize) -> Result<u32> {
+    u32::try_from(n).map_err(|_| Error::from_reason(format!("count {n} does not fit in u32")))
+}
+
 #[napi(js_name = "Engine")]
 pub struct JsEngine {
     inner: Engine,
@@ -36,15 +41,15 @@ impl JsEngine {
     }
     #[napi]
     pub fn load_vectors(&mut self, dir: String) -> Result<u32> {
-        self.inner.load_vectors(Path::new(&dir)).map(|n| n as u32).map_err(err)
+        self.inner.load_vectors(Path::new(&dir)).map_err(err).and_then(count)
     }
     #[napi]
     pub fn load_mappings(&mut self, dir: String) -> Result<u32> {
-        self.inner.load_mappings(Path::new(&dir)).map(|n| n as u32).map_err(err)
+        self.inner.load_mappings(Path::new(&dir)).map_err(err).and_then(count)
     }
     #[napi]
     pub fn load_graph(&mut self, dir: String) -> Result<u32> {
-        self.inner.load_graph(Path::new(&dir)).map(|n| n as u32).map_err(err)
+        self.inner.load_graph(Path::new(&dir)).map_err(err).and_then(count)
     }
     #[napi]
     pub fn load_registry(&mut self, dir: String) -> Result<String> {
@@ -57,7 +62,7 @@ impl JsEngine {
     // PROVISIONAL loaders: format of L7 / L9 / L10 undecided.
     #[napi]
     pub fn load_rules(&mut self, dir: String) -> Result<u32> {
-        self.inner.load_rules(Path::new(&dir)).map(|n| n as u32).map_err(err)
+        self.inner.load_rules(Path::new(&dir)).map_err(err).and_then(count)
     }
     #[napi]
     pub fn load_intent(&mut self, dir: String) -> Result<()> {
@@ -65,7 +70,7 @@ impl JsEngine {
     }
     #[napi]
     pub fn load_templates(&mut self, dir: String) -> Result<u32> {
-        self.inner.load_templates(Path::new(&dir)).map(|n| n as u32).map_err(err)
+        self.inner.load_templates(Path::new(&dir)).map_err(err).and_then(count)
     }
 
     #[napi]

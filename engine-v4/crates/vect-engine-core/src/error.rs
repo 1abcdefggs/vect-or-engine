@@ -25,6 +25,9 @@ pub enum EngineError {
     /// Query-side fingerprint differs from .vec.json; search must stop (decided 2026-12-18).
     #[error("embedding fingerprint mismatch in: {0:?}")]
     FingerprintMismatch(Vec<&'static str>),
+    /// A file name from a package tried to leave the package root (absolute, `..`, empty or drive-prefixed).
+    #[error("unsafe file name in package: {0}")]
+    UnsafePath(String),
     #[error("io: {0}")]
     Io(String),
 }

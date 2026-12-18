@@ -26,6 +26,12 @@ fn fingerprint_mismatch_lists_all_differing_fields() {
     assert_eq!(space().check_query(&q), Err(EngineError::FingerprintMismatch(vec!["quantization", "prefix"])));
 }
 #[test]
+fn metric_mismatch_is_rejected() {
+    let mut f = fp(); f.metric = "dot".into();
+    let q = QueryVector { fingerprint: f, data: vec![0.0; 3] };
+    assert_eq!(space().check_query(&q), Err(EngineError::FingerprintMismatch(vec!["metric"])));
+}
+#[test]
 fn dimension_mismatch_is_an_error() {
     let q = QueryVector { fingerprint: fp(), data: vec![0.0; 4] };
     assert_eq!(space().check_query(&q), Err(EngineError::DimensionMismatch { want: 3, got: 4 }));

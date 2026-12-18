@@ -43,11 +43,24 @@ pub trait FileSource: Send + Sync {
 }
 
 pub struct DirSource { pub root: PathBuf }
+impl DirSource {
+    /// WHY: file names come from manifest.json, which a shared package controls. `PathBuf::join` replaces the
+    /// root for an absolute name and follows `..`, so only plain relative components are accepted.
+    /// Symlinks inside the package are not resolved here.
+    pub fn resolve(&self, name: &str) -> Result<PathBuf> {
+        let rel = Path::new(name);
+        let plain = !name.is_empty()
+            && rel.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+        if plain { Ok(self.root.join(rel)) } else { Err(EngineError::UnsafePath(name.to_string())) }
+    }
+}
 impl FileSource for DirSource {
     fn read(&self, _role: &FileRole, name: &str) -> Result<Vec<u8>> {
-        std::fs::read(self.root.join(name)).map_err(|e| EngineError::Io(e.to_string()))
+        std::fs::read(self.resolve(name)?).map_err(|e| EngineError::Io(e.to_string()))
     }
-    fn exists(&self, _role: &FileRole, name: &str) -> bool { self.root.join(name).exists() }
+    fn exists(&self, _role: &FileRole, name: &str) -> bool {
+        self.resolve(name).map(|p| p.exists()).unwrap_or(false)
+    }
 }
 
 pub fn open_package(_dir: &Path) -> Result<PackageInfo> {

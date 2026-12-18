@@ -18,13 +18,16 @@ pub struct Fingerprint {
 }
 
 impl Fingerprint {
-    /// Names of the fields that differ (dim and metric are checked separately by the caller).
+    /// Names of the fields that differ. dim is not listed: check_query reports it as DimensionMismatch.
+    /// WHY metric is here: the same vectors scored by cosine, dot or l2 give different scales, so a metric
+    /// mismatch must stop the search like any other fingerprint field.
     pub fn diff(&self, other: &Fingerprint) -> Vec<&'static str> {
         let mut d = vec![];
         if self.model_name != other.model_name { d.push("model_name"); }
         if self.version_hash != other.version_hash { d.push("version_hash"); }
         if self.quantization != other.quantization { d.push("quantization"); }
         if self.prefix != other.prefix { d.push("prefix"); }
+        if self.metric != other.metric { d.push("metric"); }
         d
     }
 }
