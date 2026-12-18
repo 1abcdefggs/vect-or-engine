@@ -47,9 +47,12 @@ impl DirSource {
     /// WHY: file names come from manifest.json, which a shared package controls. `PathBuf::join` replaces the
     /// root for an absolute name and follows `..`, so only plain relative components are accepted.
     /// Symlinks inside the package are not resolved here.
+    /// `\` and `:` are rejected on every OS: on Linux they are ordinary characters, but a package built
+    /// there can be opened on Windows, where they mean a separator and a drive prefix.
     pub fn resolve(&self, name: &str) -> Result<PathBuf> {
         let rel = Path::new(name);
         let plain = !name.is_empty()
+            && !name.contains(['\\', ':', '\0'])
             && rel.components().all(|c| matches!(c, std::path::Component::Normal(_)));
         if plain { Ok(self.root.join(rel)) } else { Err(EngineError::UnsafePath(name.to_string())) }
     }
