@@ -22,7 +22,7 @@ use Kind::*;
 use Status::*;
 
 pub static ENTRYPOINTS: &[EntryPoint] = &[
-    EntryPoint { name: "open_package", kind: Load, reads: &[MANIFEST, MANIFEST_AUDIT], status: Decided },
+    EntryPoint { name: "open_package", kind: Load, reads: &[MANIFEST], status: Decided },
     EntryPoint { name: "load_lexicon", kind: Load, reads: &[LEXICON, LEXICON_EXT, CARRYOVER, CORRECTIONS, DECOMP], status: Decided },
     EntryPoint { name: "load_vectors", kind: Load, reads: &[VEC_DATA, VEC_META], status: Decided },
     EntryPoint { name: "load_rules", kind: Load, reads: &[GUIDANCE_JSON, EXCEPTIONS], status: Provisional },

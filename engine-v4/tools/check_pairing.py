@@ -69,6 +69,18 @@ def transitive_reads(ep_id, eps):
     return files
 
 
+def check_c0(spec, rep):
+    """The number of files with in_package == true equals expected_package_files."""
+    missing = [f.get("id", "?") for f in spec["files"] if "in_package" not in f]
+    for fid in missing:
+        rep.add(FAIL, "C0", f"file {fid} has no in_package key")
+    package_count = sum(1 for f in spec["files"] if f.get("in_package") is True)
+    expected = spec.get("expected_package_files")
+    source = spec.get("source_of_file_list", "source unknown")
+    status = PASS if expected == package_count and not missing else FAIL
+    rep.add(status, "C0", f"package files = {package_count} (expected {expected}, {source})")
+
+
 def check_c1(spec, eps, rep):
     """Every file is read by an entrypoint, or listed in engine_ignores."""
     file_ids = [f["id"] for f in spec["files"]]
@@ -290,6 +302,7 @@ def main(argv):
     rep = Report()
     rep.text(f"check_pairing: spec={spec_path} name={spec.get('name', '')}")
 
+    check_c0(spec, rep)
     check_c1(spec, eps, rep)
     check_c2(spec, eps, rep)
     check_c3(spec, eps, rep)

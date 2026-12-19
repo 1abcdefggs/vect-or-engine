@@ -1,6 +1,6 @@
 check_pairing: spec=spec/before.json name=before (integrated tab as read, 2026-12-18)
+[PASS] C0 package files = 19 (expected 19, 09-01 section 2 (19 package files); registry is outside the package)
 [FAIL] C1 file manifest.json is not read by any entrypoint and is not in engine_ignores
-[FAIL] C1 file manifest.audit.json is not read by any entrypoint and is not in engine_ignores
 [PASS] C1 file wn.json read by load_lexicon
 [FAIL] C1 file ext.wn.json is not read by any entrypoint and is not in engine_ignores
 [FAIL] C1 file ground.jsonl is not read by any entrypoint and is not in engine_ignores
@@ -18,7 +18,8 @@ check_pairing: spec=spec/before.json name=before (integrated tab as read, 2026-1
 [FAIL] C1 file corrections.json is not read by any entrypoint and is not in engine_ignores
 [PASS] C1 file proposals.json not read; listed in engine_ignores
 [PASS] C1 file registry read by load_registry
-[PASS] C1 file ime.tsv not read; listed in engine_ignores
+[PASS] C1 file NOTICE.md not read; listed in engine_ignores
+[PASS] C1 file WNDB_License.txt not read; listed in engine_ignores
 [PASS] C2 load load_lexicon reads wn.json
 [PASS] C2 load load_vectors reads vec.safetensors, vec.json
 [PASS] C2 load load_rules reads guidance.json
@@ -67,6 +68,6 @@ check_pairing: spec=spec/before.json name=before (integrated tab as read, 2026-1
 [FAIL] C7 stage 6 has no entrypoint
 [FAIL] C7 stage 7 has no entrypoint
 --- z3 model (C1, C3) ---
-Z3 C1 sat: uncovered files from model: manifest.json, manifest.audit.json, ext.wn.json, ground.jsonl, graph.json, decomp.json, carryover.json, exceptions.json, corrections.json
+Z3 C1 sat: uncovered files from model: manifest.json, ext.wn.json, ground.jsonl, graph.json, decomp.json, carryover.json, exceptions.json, corrections.json
 Z3 C3 sat: uncovered pairs from model: stage 0b file decomp.json; stage 1 file manifest.json; stage 2 file wn.json; stage 3 file graph.json; stage 4 file exceptions.json; stage 6 file manifest.json; stage 6 file ground.jsonl; stage 7 file template.json
-SUMMARY PASS=41 FAIL=22 WARN=0 INFO=4
+SUMMARY PASS=43 FAIL=21 WARN=0 INFO=4

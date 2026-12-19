@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // https://github.com/1abcdefggs/vect-or-engine
 
-//! manifest.json is the root: open_package reads it first, verifies manifest.audit.json,
-//! and decides which other loaders may run.
+//! manifest.json is the root: open_package reads it first and decides which other loaders may run.
+//! There is no separate audit file in v4: provenance lives in manifest sources[] and build.
 use crate::error::{EngineError, Result};
 use crate::ids::FileRole;
 use serde::{Deserialize, Serialize};
@@ -33,7 +33,6 @@ pub struct PackageInfo {
     pub manifest: Manifest,
     /// Roles whose files exist in this package (a shared export may lack ground.jsonl).
     pub present: Vec<FileRole>,
-    pub audit_ok: Option<bool>,
 }
 
 /// Opens one file. Encryption (.venc) is per file, not per layer (ADR-0001), so it lives here.

@@ -5,121 +5,141 @@
    "id": "manifest.json",
    "layer": "-",
    "written_by": "Studio",
-   "in_shared_export": true
-  },
-  {
-   "id": "manifest.audit.json",
-   "layer": "-",
-   "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "wn.json",
    "layer": "L1-L5,L8",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "ext.wn.json",
    "layer": "L1-L5",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "ground.jsonl",
    "layer": "L0",
    "written_by": "Studio",
-   "in_shared_export": false
+   "in_shared_export": false,
+   "in_package": true
   },
   {
    "id": "map.json",
    "layer": "L4",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "graph.json",
    "layer": "L8",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "decomp.json",
    "layer": "L1-L2",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "vec.safetensors",
    "layer": "L6",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "vec.json",
    "layer": "L6",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "guidance.md",
    "layer": "L7",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "guidance.json",
    "layer": "L7",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "template.json",
    "layer": "L9",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "intent.json",
    "layer": "L10",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "carryover.json",
    "layer": "L1",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "exceptions.json",
    "layer": "-",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "corrections.json",
    "layer": "-",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "proposals.json",
    "layer": "-",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
   },
   {
    "id": "registry",
    "layer": "-",
    "written_by": "external",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": false
   },
   {
-   "id": "ime.tsv",
-   "layer": "L1",
+   "id": "NOTICE.md",
+   "layer": "-",
    "written_by": "Studio",
-   "in_shared_export": true
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "WNDB_License.txt",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
   }
  ],
  "entrypoints": [
@@ -441,8 +461,14 @@
    "reason": "Studio-only"
   },
   {
-   "file": "ime.tsv",
-   "reason": "IME, not engine"
+   "file": "NOTICE.md",
+   "reason": "Notice text for people; the engine does not read it"
+  },
+  {
+   "file": "WNDB_License.txt",
+   "reason": "WordNet license text for people; the engine does not read it (license facts are read from manifest sources[])"
   }
- ]
+ ],
+ "source_of_file_list": "09-01 section 2 (19 package files); registry is outside the package",
+ "expected_package_files": 19
 }

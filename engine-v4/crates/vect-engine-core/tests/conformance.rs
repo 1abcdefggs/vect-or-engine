@@ -192,6 +192,81 @@ fn every_spec_file_is_read_or_ignored() {
     );
 }
 
+/// Files removed in v4 because they are not part of the package (09-01 section 2).
+const REMOVED_V4_FILES: [&str; 2] = ["manifest.audit.json", "ime.tsv"];
+
+#[test]
+fn package_file_count_matches_09_01() {
+    // Count the spec files flagged as part of the package and compare with the
+    // expected count recorded in the spec and with the 19 files of 09-01 section 2.
+    let spec = load_spec();
+    let in_package: Vec<String> = spec["files"]
+        .as_array()
+        .expect("spec.files must be an array")
+        .iter()
+        .filter(|f| f["in_package"].as_bool() == Some(true))
+        .map(|f| {
+            f["id"]
+                .as_str()
+                .expect("spec file id must be a string")
+                .to_string()
+        })
+        .collect();
+    let expected = spec["expected_package_files"]
+        .as_u64()
+        .expect("spec.expected_package_files must be an integer") as usize;
+
+    assert_eq!(
+        in_package.len(),
+        expected,
+        "in_package count {} differs from spec.expected_package_files {expected}: {in_package:?}",
+        in_package.len()
+    );
+    assert_eq!(
+        in_package.len(),
+        19,
+        "09-01 section 2 lists 19 package files, but the spec flags {}: {in_package:?}",
+        in_package.len()
+    );
+}
+
+#[test]
+fn removed_v4_non_files_stay_removed() {
+    // Also checks that every engine_ignores entry carries a non-empty reason.
+    let spec = load_spec();
+    let spec_files = spec_file_ids(&spec);
+
+    for removed in REMOVED_V4_FILES {
+        assert!(
+            !spec_files.contains(removed),
+            "removed v4 id `{removed}` must not be a spec file id"
+        );
+    }
+
+    for ep in ENTRYPOINTS {
+        let reads = rust_reads(ep);
+        for removed in REMOVED_V4_FILES {
+            assert!(
+                !reads.contains(removed),
+                "ENTRYPOINTS entry `{}` must not read removed v4 id `{removed}`",
+                ep.name
+            );
+        }
+    }
+
+    for item in spec["engine_ignores"]
+        .as_array()
+        .expect("spec.engine_ignores must be an array")
+    {
+        let file = item["file"].as_str().unwrap_or("<no file>");
+        let reason = item["reason"].as_str().unwrap_or("").trim();
+        assert!(
+            !reason.is_empty(),
+            "engine_ignores entry `{file}` must have a non-empty reason"
+        );
+    }
+}
+
 #[test]
 fn entrypoint_names_are_unique() {
     let mut seen = BTreeSet::new();

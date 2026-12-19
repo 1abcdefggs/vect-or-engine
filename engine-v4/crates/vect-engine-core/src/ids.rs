@@ -48,7 +48,6 @@ pub mod layers {
 pub mod roles {
     use super::FileRole;
     pub const MANIFEST: FileRole = FileRole::builtin("manifest.json");
-    pub const MANIFEST_AUDIT: FileRole = FileRole::builtin("manifest.audit.json");
     pub const LEXICON: FileRole = FileRole::builtin("wn.json");
     pub const LEXICON_EXT: FileRole = FileRole::builtin("ext.wn.json");
     pub const GROUND: FileRole = FileRole::builtin("ground.jsonl");

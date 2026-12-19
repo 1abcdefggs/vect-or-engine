@@ -1,6 +1,6 @@
 check_pairing: spec=spec/after.json name=after (improved proposal)
+[PASS] C0 package files = 19 (expected 19, 09-01 section 2 (19 package files); registry is outside the package)
 [PASS] C1 file manifest.json read by open_package
-[PASS] C1 file manifest.audit.json read by open_package
 [PASS] C1 file wn.json read by load_lexicon
 [PASS] C1 file ext.wn.json read by load_lexicon
 [PASS] C1 file ground.jsonl read by load_ground
@@ -18,8 +18,9 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 [PASS] C1 file corrections.json read by load_lexicon
 [PASS] C1 file proposals.json not read; listed in engine_ignores
 [PASS] C1 file registry read by load_registry
-[PASS] C1 file ime.tsv not read; listed in engine_ignores
-[PASS] C2 load open_package reads manifest.json, manifest.audit.json
+[PASS] C1 file NOTICE.md not read; listed in engine_ignores
+[PASS] C1 file WNDB_License.txt not read; listed in engine_ignores
+[PASS] C2 load open_package reads manifest.json
 [PASS] C2 load load_lexicon reads wn.json, ext.wn.json, carryover.json, corrections.json, decomp.json
 [PASS] C2 load load_vectors reads vec.safetensors, vec.json
 [PASS] C2 load load_rules reads guidance.json, exceptions.json
@@ -77,4 +78,4 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 --- z3 model (C1, C3) ---
 Z3 C1 unsat: Not(And(all files covered)) is unsatisfiable; all files covered
 Z3 C3 unsat: Not(And(all stage/file pairs covered)) is unsatisfiable; all pairs covered
-SUMMARY PASS=69 FAIL=0 WARN=0 INFO=6
+SUMMARY PASS=70 FAIL=0 WARN=0 INFO=6
