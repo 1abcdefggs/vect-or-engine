@@ -8,7 +8,8 @@ use crate::error::{EngineError, Result};
 use crate::graph::{EdgeRow, Graph, Path, TraverseOpts};
 use crate::ids::{CommonId, NodeRef};
 use crate::lexicon::{Analysis, Lexicon, Reading};
-use crate::package::PackageInfo;
+use crate::ids::roles::{GRAPH, GROUND};
+use crate::package::{DirSource, FileSource, PackageInfo};
 use crate::pipeline::{InferContext, Pipeline, Ranked};
 use crate::provenance::{Ground, Provenance};
 use crate::settings::RuntimeSettings;
@@ -35,16 +36,38 @@ impl Engine {
     fn opened(&self) -> Result<&PackageInfo> { self.package.as_ref().ok_or(EngineError::PackageNotOpened) }
 
     // ---- loaders (all require open_package first) ----
-    pub fn open_package(&mut self, _dir: &FsPath) -> Result<PackageInfo> { stub!("open_package") }
+    /// Reads manifest.json first. Success is what allows every other loader. Opening a package drops
+    /// everything loaded from the previous one; the runtime settings are kept.
+    pub fn open_package(&mut self, dir: &FsPath) -> Result<PackageInfo> {
+        let info = crate::package::open_package(dir)?;
+        let settings = std::mem::take(&mut self.settings);
+        *self = Engine::new();
+        self.settings = settings;
+        self.package = Some(info.clone());
+        Ok(info)
+    }
     pub fn load_lexicon(&mut self, _dir: &FsPath) -> Result<Vec<crate::lexicon::LexiconStats>> { self.opened()?; stub!("load_lexicon") }
     pub fn load_vectors(&mut self, _dir: &FsPath) -> Result<usize> { self.opened()?; stub!("load_vectors") }
     pub fn load_rules(&mut self, _dir: &FsPath) -> Result<usize> { self.opened()?; Err(EngineError::Provisional("load_rules")) }
     pub fn load_intent(&mut self, _dir: &FsPath) -> Result<()> { self.opened()?; Err(EngineError::Provisional("load_intent")) }
     pub fn load_templates(&mut self, _dir: &FsPath) -> Result<usize> { self.opened()?; Err(EngineError::Provisional("load_templates")) }
     pub fn load_mappings(&mut self, _dir: &FsPath) -> Result<usize> { self.opened()?; stub!("load_mappings") }
-    pub fn load_graph(&mut self, _dir: &FsPath) -> Result<usize> { self.opened()?; stub!("load_graph") }
+    /// Reads graph.json (rows share `EdgeRow` with map.json). A missing file is an error: only ground is optional.
+    pub fn load_graph(&mut self, dir: &FsPath) -> Result<usize> {
+        self.opened()?;
+        let src = DirSource { root: dir.to_path_buf() };
+        let bytes = src.read(&GRAPH, GRAPH.as_str())?;
+        self.graph.load(GRAPH.as_str(), &bytes)
+    }
     pub fn load_registry(&mut self, _dir: &FsPath) -> Result<String> { self.opened()?; stub!("load_registry") }
-    pub fn load_ground(&mut self, _dir: &FsPath) -> Result<bool> { self.opened()?; stub!("load_ground") }
+    /// Lazy. `Ok(false)` when ground.jsonl is absent (a shared export has none, L0-1).
+    pub fn load_ground(&mut self, dir: &FsPath) -> Result<bool> {
+        self.opened()?;
+        let path = DirSource { root: dir.to_path_buf() }.resolve(GROUND.as_str())?;
+        self.ground.load(&path)
+    }
+    pub fn ground_line(&self, i: usize) -> Result<crate::provenance::GroundLine> { self.ground.line(i) }
+    pub fn graph_edges(&self) -> &[EdgeRow] { self.graph.edges() }
 
     // ---- settings / info ----
     pub fn set_settings(&mut self, s: RuntimeSettings) { self.settings = s; }

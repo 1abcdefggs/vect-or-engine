@@ -28,6 +28,9 @@ pub enum EngineError {
     /// A file name from a package tried to leave the package root (absolute, `..`, empty or drive-prefixed).
     #[error("unsafe file name in package: {0}")]
     UnsafePath(String),
+    /// A package file does not match its v4 schema (or is not valid JSON). `file` is the package-relative name.
+    #[error("invalid {file}: {reason}")]
+    InvalidFile { file: String, reason: String },
     #[error("io: {0}")]
     Io(String),
 }
