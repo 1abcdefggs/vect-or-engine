@@ -69,5 +69,4 @@ jobs:
       with:
         command: check
         manifest-path: engine-v4/Cargo.toml
-        # WHY absolute: the action runs in a container that mounts the repository here
-        command-arguments: --config /github/workspace/deny.toml
+        # WHY no --config: the action passes command-arguments after `check`, but cargo-deny accepts --config only before it; the default deny.toml in the working directory (the root) is the same policy file
