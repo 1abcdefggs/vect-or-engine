@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["crates/vect-engine-core", "crates/vect-engine-napi"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+publish = false
+# WHY: cargo-deny refuses a crate without a licence; the sources carry the same SPDX line.
+license = "MIT"
+rust-version = "1.88"
+
+[profile.release]
+# WHY: the scan is the hot path; cross-crate inlining and one codegen unit help it.
+lto = "thin"
+codegen-units = 1
+# WHY explicit: the N-API shell turns a panic into a rejected promise, which needs unwinding.
+panic = "unwind"

@@ -16,6 +16,7 @@ The MCP request gate described below was added and then removed together with th
 - The server logs a warning at startup when `MCP_AUTH_TOKEN` is not set; the token stays opt-in (owner decision 2026-11-04)
 
 ### Added
+- `engine-v4/`, a separate Cargo workspace that is not part of the npm package yet: reads v4 dictionary packages. `openPackage` accepts only `format: "vect-dictionary"` with a `formatVersion` of 4.x; fields of package files that the format does not list are accepted and named; `spaces`, `loadVectors` and `addSpace` check every vector file (shape, checksum, unit length) before it is used; `searchSpace` compares the query with every vector (no index) and also returns the similarity of given items and the mean and standard deviation of the space; `mixRows` replaces rows by weighted sums of rows and `rowVectors` returns single rows. The methods return promises and reject with a stable `err.code`; files of a folder other than the opened one are refused
 - `npm run check:engine` (`scripts/engine-build-check.mjs`): compares `buildInfo().gitHash` of the built `.node` with HEAD and reports ok, warn, stale-source, stale or unknown; exit 1 for stale and unknown. The publish workflow runs it after the build (PR #25)
 - Tests: `test/test-engine-build-check.mjs` (7 verdict cases on the git history) and `test/test-match-modes.js`; the `Rust` CI workflow checks out the full history and runs the build-check tests on Node.js 24 (PR #26)
 

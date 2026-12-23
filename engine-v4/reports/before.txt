@@ -1,0 +1,73 @@
+check_pairing: spec=spec/before.json name=before (integrated tab as read, 2026-12-18)
+[PASS] C0 package files = 19 (expected 19, 09-01 section 2 (19 package files); registry is outside the package)
+[FAIL] C1 file manifest.json is not read by any entrypoint and is not in engine_ignores
+[PASS] C1 file wn.json read by load_lexicon
+[FAIL] C1 file ext.wn.json is not read by any entrypoint and is not in engine_ignores
+[FAIL] C1 file ground.jsonl is not read by any entrypoint and is not in engine_ignores
+[PASS] C1 file map.json read by load_mappings
+[FAIL] C1 file graph.json is not read by any entrypoint and is not in engine_ignores
+[FAIL] C1 file decomp.json is not read by any entrypoint and is not in engine_ignores
+[PASS] C1 file vec.safetensors read by load_vectors
+[PASS] C1 file vec.json read by load_vectors
+[PASS] C1 file guidance.md not read; listed in engine_ignores
+[PASS] C1 file guidance.json read by load_rules
+[PASS] C1 file template.json read by load_templates
+[PASS] C1 file intent.json read by load_intent
+[FAIL] C1 file carryover.json is not read by any entrypoint and is not in engine_ignores
+[FAIL] C1 file exceptions.json is not read by any entrypoint and is not in engine_ignores
+[FAIL] C1 file corrections.json is not read by any entrypoint and is not in engine_ignores
+[PASS] C1 file proposals.json not read; listed in engine_ignores
+[PASS] C1 file registry read by load_registry
+[PASS] C1 file NOTICE.md not read; listed in engine_ignores
+[PASS] C1 file WNDB_License.txt not read; listed in engine_ignores
+[PASS] C2 load load_lexicon reads wn.json
+[PASS] C2 load load_vectors reads vec.safetensors, vec.json
+[PASS] C2 load load_rules reads guidance.json
+[PASS] C2 load load_intent reads intent.json
+[PASS] C2 load load_templates reads template.json
+[PASS] C2 load load_mappings reads map.json
+[PASS] C2 load load_registry reads registry
+[PASS] C2 query build_index reaches loader(s) load_vectors
+[PASS] C2 query search reaches loader(s) load_intent, load_vectors
+[PASS] C2 query validate_sync reaches loader(s) load_lexicon, load_rules
+[PASS] C2 query kb_info reaches loader(s) load_lexicon, load_vectors
+[PASS] C2 query lookup reaches loader(s) load_lexicon
+[PASS] C2 query prefix reaches loader(s) load_lexicon
+[PASS] C2 query related reaches loader(s) load_lexicon, load_mappings, load_registry
+[PASS] C2 query mappings reaches loader(s) load_mappings
+[PASS] C2 query resolve reaches loader(s) load_mappings, load_registry
+[PASS] C2 query byC reaches loader(s) load_mappings, load_registry
+[PASS] C3 stage pre file intent.json reachable via load_intent, load_templates
+[PASS] C3 stage pre file template.json reachable via load_intent, load_templates
+[PASS] C3 stage 0 file wn.json reachable via validate_sync
+[PASS] C3 stage 0b file wn.json reachable via lookup, prefix
+[FAIL] C3 stage 0b file decomp.json UNREACHABLE (via: lookup, prefix)
+[PASS] C3 stage 1 file vec.safetensors reachable via search
+[PASS] C3 stage 1 file vec.json reachable via search
+[FAIL] C3 stage 1 file manifest.json UNREACHABLE (via: search)
+[FAIL] C3 stage 2 file wn.json UNREACHABLE (via: resolve, byC, mappings)
+[PASS] C3 stage 2 file map.json reachable via resolve, byC, mappings
+[PASS] C3 stage 2 file registry reachable via resolve, byC, mappings
+[PASS] C3 stage 3 file wn.json reachable via related
+[FAIL] C3 stage 3 file graph.json UNREACHABLE (via: related)
+[PASS] C3 stage 3 file registry reachable via related
+[PASS] C3 stage 4 file guidance.json reachable via validate_sync
+[FAIL] C3 stage 4 file exceptions.json UNREACHABLE (via: validate_sync)
+[PASS] C3 stage 5 file intent.json reachable via search
+[FAIL] C3 stage 6 has no entrypoint in via
+[FAIL] C3 stage 6 file manifest.json UNREACHABLE (via: none)
+[FAIL] C3 stage 6 file ground.jsonl UNREACHABLE (via: none)
+[FAIL] C3 stage 7 has no entrypoint in via
+[FAIL] C3 stage 7 file template.json UNREACHABLE (via: none)
+[PASS] C4 no file is read by two or more loaders
+[FAIL] C5 overlap: provides 'node->C' shared by resolve, byC
+[INFO] C6 entrypoint load_rules status=provisional
+[INFO] C6 entrypoint load_intent status=provisional
+[INFO] C6 entrypoint load_templates status=provisional
+[INFO] C6 entrypoint search status=provisional
+[FAIL] C7 stage 6 has no entrypoint
+[FAIL] C7 stage 7 has no entrypoint
+--- z3 model (C1, C3) ---
+Z3 C1 sat: uncovered files from model: manifest.json, ext.wn.json, ground.jsonl, graph.json, decomp.json, carryover.json, exceptions.json, corrections.json
+Z3 C3 sat: uncovered pairs from model: stage 0b file decomp.json; stage 1 file manifest.json; stage 2 file wn.json; stage 3 file graph.json; stage 4 file exceptions.json; stage 6 file manifest.json; stage 6 file ground.jsonl; stage 7 file template.json
+SUMMARY PASS=43 FAIL=21 WARN=0 INFO=4

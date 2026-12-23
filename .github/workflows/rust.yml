@@ -47,3 +47,26 @@ jobs:
     - uses: EmbarkStudios/cargo-deny-action@v2
       with:
         command: check
+
+  engine-v4:
+    # WHY its own job: engine-v4 is a separate workspace that the root build does not compile
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Check the formatting
+      run: cargo fmt --manifest-path engine-v4/Cargo.toml --check
+    - name: Lint
+      run: cargo clippy --manifest-path engine-v4/Cargo.toml --all-targets -- -D warnings
+    - name: Test the core
+      run: cargo test --manifest-path engine-v4/Cargo.toml -p vect-engine-core
+      env:
+        RUSTFLAGS: -D warnings
+    - name: Build the N-API shell
+      run: cargo build --manifest-path engine-v4/Cargo.toml -p vect-engine-napi
+    # WHY here too: the deny job reads only the root workspace; one deny.toml keeps one licence policy.
+    - name: Check advisories, licences, bans and sources
+      uses: EmbarkStudios/cargo-deny-action@v2
+      with:
+        command: check
+        manifest-path: engine-v4/Cargo.toml
+        # WHY no --config: the action passes command-arguments after `check`, but cargo-deny accepts --config only before it; the default deny.toml in the working directory (the root) is the same policy file

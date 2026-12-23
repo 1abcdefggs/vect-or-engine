@@ -1,0 +1,474 @@
+{
+ "name": "before (integrated tab as read, 2026-12-18)",
+ "files": [
+  {
+   "id": "manifest.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "wn.json",
+   "layer": "L1-L5,L8",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "ext.wn.json",
+   "layer": "L1-L5",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "ground.jsonl",
+   "layer": "L0",
+   "written_by": "Studio",
+   "in_shared_export": false,
+   "in_package": true
+  },
+  {
+   "id": "map.json",
+   "layer": "L4",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "graph.json",
+   "layer": "L8",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "decomp.json",
+   "layer": "L1-L2",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "vec.safetensors",
+   "layer": "L6",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "vec.json",
+   "layer": "L6",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "guidance.md",
+   "layer": "L7",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "guidance.json",
+   "layer": "L7",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "template.json",
+   "layer": "L9",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "intent.json",
+   "layer": "L10",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "carryover.json",
+   "layer": "L1",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "exceptions.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "corrections.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "proposals.json",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "registry",
+   "layer": "-",
+   "written_by": "external",
+   "in_shared_export": true,
+   "in_package": false
+  },
+  {
+   "id": "NOTICE.md",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  },
+  {
+   "id": "WNDB_License.txt",
+   "layer": "-",
+   "written_by": "Studio",
+   "in_shared_export": true,
+   "in_package": true
+  }
+ ],
+ "entrypoints": [
+  {
+   "id": "load_lexicon",
+   "napi": "load_lexicon",
+   "kind": "load",
+   "reads": [
+    "wn.json"
+   ],
+   "requires": [],
+   "status": "decided",
+   "provides": "load_lexicon"
+  },
+  {
+   "id": "load_vectors",
+   "napi": "load_vectors",
+   "kind": "load",
+   "reads": [
+    "vec.safetensors",
+    "vec.json"
+   ],
+   "requires": [],
+   "status": "decided",
+   "provides": "load_vectors"
+  },
+  {
+   "id": "load_rules",
+   "napi": "load_rules",
+   "kind": "load",
+   "reads": [
+    "guidance.json"
+   ],
+   "requires": [],
+   "status": "provisional",
+   "provides": "load_rules"
+  },
+  {
+   "id": "load_intent",
+   "napi": "load_intent",
+   "kind": "load",
+   "reads": [
+    "intent.json"
+   ],
+   "requires": [],
+   "status": "provisional",
+   "provides": "load_intent"
+  },
+  {
+   "id": "load_templates",
+   "napi": "load_templates",
+   "kind": "load",
+   "reads": [
+    "template.json"
+   ],
+   "requires": [],
+   "status": "provisional",
+   "provides": "load_templates"
+  },
+  {
+   "id": "load_mappings",
+   "napi": "load_mappings",
+   "kind": "load",
+   "reads": [
+    "map.json"
+   ],
+   "requires": [],
+   "status": "decided",
+   "provides": "load_mappings"
+  },
+  {
+   "id": "load_registry",
+   "napi": "load_registry",
+   "kind": "load",
+   "reads": [
+    "registry"
+   ],
+   "requires": [],
+   "status": "decided",
+   "provides": "load_registry"
+  },
+  {
+   "id": "build_index",
+   "napi": "build_index",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_vectors"
+   ],
+   "status": "decided",
+   "provides": "build_index"
+  },
+  {
+   "id": "search",
+   "napi": "search",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_vectors",
+    "load_intent"
+   ],
+   "status": "provisional",
+   "provides": "rank+knn"
+  },
+  {
+   "id": "validate_sync",
+   "napi": "validate_sync",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_rules"
+   ],
+   "status": "decided",
+   "provides": "detect+check"
+  },
+  {
+   "id": "kb_info",
+   "napi": "kb_info",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_vectors"
+   ],
+   "status": "decided",
+   "provides": "kb_info"
+  },
+  {
+   "id": "lookup",
+   "napi": "lookup",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon"
+   ],
+   "status": "decided",
+   "provides": "lookup"
+  },
+  {
+   "id": "prefix",
+   "napi": "prefix",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon"
+   ],
+   "status": "decided",
+   "provides": "prefix"
+  },
+  {
+   "id": "related",
+   "napi": "related",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_lexicon",
+    "load_mappings",
+    "load_registry"
+   ],
+   "status": "decided",
+   "provides": "related"
+  },
+  {
+   "id": "mappings",
+   "napi": "mappings",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_mappings"
+   ],
+   "status": "decided",
+   "provides": "mappings"
+  },
+  {
+   "id": "resolve",
+   "napi": "resolve",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_mappings",
+    "load_registry"
+   ],
+   "status": "decided",
+   "provides": "node->C"
+  },
+  {
+   "id": "byC",
+   "napi": "byC",
+   "kind": "query",
+   "reads": [],
+   "requires": [
+    "load_mappings",
+    "load_registry"
+   ],
+   "status": "decided",
+   "provides": "node->C"
+  }
+ ],
+ "stages": [
+  {
+   "id": "pre",
+   "name": "Read goal and template",
+   "needs": [
+    "intent.json",
+    "template.json"
+   ],
+   "via": [
+    "load_intent",
+    "load_templates"
+   ]
+  },
+  {
+   "id": "0",
+   "name": "Analyze input",
+   "needs": [
+    "wn.json"
+   ],
+   "via": [
+    "validate_sync"
+   ]
+  },
+  {
+   "id": "0b",
+   "name": "Look up terms in dictionary",
+   "needs": [
+    "wn.json",
+    "decomp.json"
+   ],
+   "via": [
+    "lookup",
+    "prefix"
+   ]
+  },
+  {
+   "id": "1",
+   "name": "Candidates per dictionary",
+   "needs": [
+    "vec.safetensors",
+    "vec.json",
+    "manifest.json"
+   ],
+   "via": [
+    "search"
+   ]
+  },
+  {
+   "id": "2",
+   "name": "Align to common ID",
+   "needs": [
+    "wn.json",
+    "map.json",
+    "registry"
+   ],
+   "via": [
+    "resolve",
+    "byC",
+    "mappings"
+   ]
+  },
+  {
+   "id": "3",
+   "name": "Traverse relations",
+   "needs": [
+    "wn.json",
+    "graph.json",
+    "registry"
+   ],
+   "via": [
+    "related"
+   ]
+  },
+  {
+   "id": "4",
+   "name": "Check rules",
+   "needs": [
+    "guidance.json",
+    "exceptions.json"
+   ],
+   "via": [
+    "validate_sync"
+   ]
+  },
+  {
+   "id": "5",
+   "name": "Rank",
+   "needs": [
+    "intent.json"
+   ],
+   "via": [
+    "search"
+   ]
+  },
+  {
+   "id": "6",
+   "name": "Return with evidence",
+   "needs": [
+    "manifest.json",
+    "ground.jsonl"
+   ],
+   "via": []
+  },
+  {
+   "id": "7",
+   "name": "Fill template slots",
+   "needs": [
+    "template.json"
+   ],
+   "via": []
+  }
+ ],
+ "engine_ignores": [
+  {
+   "file": "guidance.md",
+   "reason": "Editor UI shows it; engine does not read"
+  },
+  {
+   "file": "proposals.json",
+   "reason": "Studio-only"
+  },
+  {
+   "file": "NOTICE.md",
+   "reason": "Notice text for people; the engine does not read it"
+  },
+  {
+   "file": "WNDB_License.txt",
+   "reason": "WordNet license text for people; the engine does not read it (license facts are read from manifest sources[])"
+  }
+ ],
+ "source_of_file_list": "09-01 section 2 (19 package files); registry is outside the package",
+ "expected_package_files": 19
+}

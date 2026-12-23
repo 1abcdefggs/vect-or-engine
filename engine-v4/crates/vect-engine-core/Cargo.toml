@@ -1,0 +1,16 @@
+[package]
+name = "vect-engine-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+# WHY these three: the tensor file format, the rowsSha256 check, and the parallel scan.
+safetensors = "0.6"
+sha2 = "0.10"
+rayon = "1.10"
