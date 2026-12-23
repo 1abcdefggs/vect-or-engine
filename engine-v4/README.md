@@ -1,8 +1,11 @@
-# engine-v4 (not part of the npm package yet)
+# engine-v4
 
 Reads 10LAYER v4 dictionary packages and searches their vectors. Parts of the other layers are still stubs.
-It is an independent Cargo workspace: the root `vect_or_engine` crate and its npm package are not changed by it,
+It is an independent Cargo workspace: the root `vect_or_engine` crate is not changed by it,
 and the root CI workflow has its own job for it.
+
+The npm package ships its N-API shell as `vect-engine-v4.win32-x64-msvc.node` (Windows x64 only), built by
+`npm run build:engine-v4` in the repository root.
 
 - `crates/vect-engine-core`: pure Rust core. `Engine` is the only public surface.
 - `crates/vect-engine-napi`: thin N-API shell. `openPackage`, `spaces`, `loadVectors`, `checkGround`, `addSpace`,
