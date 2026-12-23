@@ -4,8 +4,10 @@
 
 //! vect-engine-core: pure-Rust core of the 10LAYER v4 engine (no N-API here).
 //!
-//! Design notes (see the Claude Doc "10LAYER v4 Rust engine structure"):
-//! - Deep Module: `Engine` is the only surface; everything else is `pub(crate)`-shaped detail.
+//! Design notes:
+//! - Deep Module: `Engine` is the surface; everything else is `pub(crate)`-shaped detail. One exception:
+//!   `VectorSpace::from_dir` / `new` build a space without the engine, for `Engine::insert_space`. `GroundCheck::from_dir` reads
+//!   ground.jsonl without it.
 //! - Open registries: layers, file roles and stages are string ids, never fixed 0..9 enums.
 //! - Module 0: `Engine::infer` runs the built-in stages directly; interceptors are optional.
 //! - PROVISIONAL: `rules` (L7), `template` (L9), `intent` (L10) shapes are placeholders until decided.
@@ -17,14 +19,17 @@ pub mod graph;
 pub mod ids;
 pub mod intent; // PROVISIONAL (L10)
 pub mod lexicon;
+pub mod mix;
 pub mod package;
 pub mod pipeline;
 pub mod provenance;
 pub mod rules; // PROVISIONAL (L7)
 pub mod settings;
 pub mod template; // PROVISIONAL (L9)
+mod unknown;
+mod vec_file;
 pub mod vectors;
 
 mod engine;
-pub use engine::Engine;
+pub use engine::{Engine, LoadTicket};
 pub use error::{EngineError, Result};

@@ -172,6 +172,46 @@
    "provides": "load_lexicon"
   },
   {
+   "id": "spaces",
+   "napi": "spaces",
+   "kind": "load",
+   "reads": [
+    "vec.json"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "spaces"
+  },
+  {
+   "id": "add_space",
+   "napi": "add_space",
+   "kind": "query",
+   "reads": [],
+   "requires": [],
+   "status": "decided",
+   "provides": "memory"
+  },
+  {
+   "id": "mix_rows",
+   "napi": "mix_rows",
+   "kind": "query",
+   "reads": [],
+   "requires": [],
+   "status": "decided",
+   "provides": "memory"
+  },
+  {
+   "id": "row_vectors",
+   "napi": "row_vectors",
+   "kind": "query",
+   "reads": [],
+   "requires": [],
+   "status": "decided",
+   "provides": "memory"
+  },
+  {
    "id": "load_vectors",
    "napi": "load_vectors",
    "kind": "load",
@@ -276,6 +316,19 @@
    ],
    "status": "decided",
    "provides": "load_ground"
+  },
+  {
+   "id": "check_ground",
+   "napi": "check_ground",
+   "kind": "load",
+   "reads": [
+    "ground.jsonl"
+   ],
+   "requires": [
+    "open_package"
+   ],
+   "status": "decided",
+   "provides": "check_ground"
   },
   {
    "id": "set_settings",

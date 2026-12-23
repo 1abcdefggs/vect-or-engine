@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 vect-engine-core = { path = "../vect-engine-core" }
 napi = { version = "2", default-features = false, features = ["napi8", "serde-json", "async"] }
 napi-derive = "2"
+serde = "1"
 serde_json = "1"
 
 [build-dependencies]

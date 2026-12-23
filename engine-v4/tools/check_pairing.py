@@ -115,8 +115,10 @@ def check_c2(spec, eps, rep):
             else:
                 rep.add(FAIL, "C2", f"load {ep_id} reads no file")
         elif ep["kind"] == "query":
-            if not ep["requires"] and ep["provides"] == "settings":
-                rep.add(PASS, "C2", f"query {ep_id} exempt (empty requires, provides=settings)")
+            # WHY memory: add_space, mix_rows and row_vectors work on spaces in memory (from the caller or a loader),
+            # like the settings, so no one loader is required.
+            if not ep["requires"] and ep["provides"] in ("settings", "memory"):
+                rep.add(PASS, "C2", f"query {ep_id} exempt (empty requires, provides={ep['provides']})")
                 continue
             loaders = sorted(
                 d for d in requires_closure(ep_id, eps)

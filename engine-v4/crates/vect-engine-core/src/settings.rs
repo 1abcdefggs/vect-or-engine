@@ -17,6 +17,6 @@ pub struct RuntimeSettings {
 
 impl RuntimeSettings {
     pub fn is_on(&self, d: &DictId) -> bool {
-        self.dictionaries_on.as_ref().map_or(true, |v| v.contains(d))
+        self.dictionaries_on.as_ref().is_none_or(|v| v.contains(d))
     }
 }

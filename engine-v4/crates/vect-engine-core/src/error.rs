@@ -31,6 +31,41 @@ pub enum EngineError {
     /// A package file does not match its v4 schema (or is not valid JSON). `file` is the package-relative name.
     #[error("invalid {file}: {reason}")]
     InvalidFile { file: String, reason: String },
+    /// manifest.json is not a package this engine reads. "-" stands for a missing marker.
+    #[error("unknown package format: format {format}, formatVersion {version}")]
+    UnknownFormat { format: String, version: String },
+    /// A query vector that cannot be scored, or a wrong number of them.
+    #[error("invalid query: {0}")]
+    InvalidQuery(String),
+    /// Arguments that do not fit together; nothing was changed.
+    #[error("invalid argument: {0}")]
+    InvalidArg(String),
+    /// open_package ran between the start of a load and its end (the loaded space belongs to what was open before),
+    /// or the space was replaced while `mix_rows` made its sums.
+    #[error("the package or the space changed during the call")]
+    PackageChanged,
     #[error("io: {0}")]
     Io(String),
+}
+
+impl EngineError {
+    /// Stable code for callers: the variant name. WHY: messages may be reworded, codes may not.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Unimplemented(_) => "Unimplemented",
+            Self::Provisional(_) => "Provisional",
+            Self::PackageNotOpened => "PackageNotOpened",
+            Self::LoaderMissing(_) => "LoaderMissing",
+            Self::SpaceNotFound(_) => "SpaceNotFound",
+            Self::DimensionMismatch { .. } => "DimensionMismatch",
+            Self::FingerprintMismatch(_) => "FingerprintMismatch",
+            Self::UnsafePath(_) => "UnsafePath",
+            Self::InvalidFile { .. } => "InvalidFile",
+            Self::UnknownFormat { .. } => "UnknownFormat",
+            Self::InvalidQuery(_) => "InvalidQuery",
+            Self::InvalidArg(_) => "InvalidArg",
+            Self::PackageChanged => "PackageChanged",
+            Self::Io(_) => "Io",
+        }
+    }
 }

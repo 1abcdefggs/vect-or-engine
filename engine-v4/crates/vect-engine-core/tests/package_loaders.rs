@@ -11,7 +11,9 @@ use vect_engine_core::ids::roles;
 use vect_engine_core::package::Distribution;
 use vect_engine_core::{Engine, EngineError};
 
-fn fixture() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample-package") }
+fn fixture() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample-package")
+}
 
 /// Copy of the fixture in a fresh temp dir, so a test can break one file.
 fn scratch(name: &str) -> PathBuf {
@@ -28,7 +30,10 @@ fn scratch(name: &str) -> PathBuf {
 }
 fn invalid(e: EngineError, file: &str) -> String {
     match e {
-        EngineError::InvalidFile { file: f, reason } => { assert!(f.starts_with(file), "file was {f}"); reason }
+        EngineError::InvalidFile { file: f, reason } => {
+            assert!(f.starts_with(file), "file was {f}");
+            reason
+        }
         other => panic!("expected InvalidFile, got {other:?}"),
     }
 }
@@ -41,7 +46,10 @@ fn open_package_returns_manifest_lexicons_and_sources() {
     assert_eq!(m.lexicons.len(), 1);
     assert_eq!(m.lexicons[0].file, "ex.wn.json");
     assert_eq!(m.lexicons[0].lexicon.reference, "ex");
-    assert_eq!(m.sources.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["oewn", "src-sample"]);
+    assert_eq!(
+        m.sources.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
+        ["oewn", "src-sample"]
+    );
     assert_eq!(m.distribution, Distribution::Shareable);
     assert!(info.present.contains(&roles::MANIFEST) && info.present.contains(&roles::LEXICON));
     assert!(info.present.contains(&roles::GRAPH) && info.present.contains(&roles::GROUND));
@@ -51,49 +59,114 @@ fn open_package_returns_manifest_lexicons_and_sources() {
 #[test]
 fn loaders_are_refused_until_open_package_succeeds() {
     let mut e = Engine::new();
-    assert_eq!(e.load_graph(&fixture()).unwrap_err(), EngineError::PackageNotOpened);
-    assert_eq!(e.load_ground(&fixture()).unwrap_err(), EngineError::PackageNotOpened);
+    assert_eq!(
+        e.load_graph(&fixture()).unwrap_err(),
+        EngineError::PackageNotOpened
+    );
+    assert_eq!(
+        e.load_ground(&fixture()).unwrap_err(),
+        EngineError::PackageNotOpened
+    );
     // a failed open does not open the gate
     let dir = scratch("gate");
     fs::write(dir.join("manifest.json"), "{}").unwrap();
     assert!(e.open_package(&dir).is_err());
-    assert_eq!(e.load_graph(&dir).unwrap_err(), EngineError::PackageNotOpened);
+    assert_eq!(
+        e.load_graph(&dir).unwrap_err(),
+        EngineError::PackageNotOpened
+    );
 }
 
 #[test]
 fn missing_manifest_is_an_io_error() {
     let dir = scratch("nomanifest");
     fs::remove_file(dir.join("manifest.json")).unwrap();
-    assert!(matches!(Engine::new().open_package(&dir), Err(EngineError::Io(_))));
+    assert!(matches!(
+        Engine::new().open_package(&dir),
+        Err(EngineError::Io(_))
+    ));
 }
 
 fn manifest_with(edit: impl Fn(&mut serde_json::Value)) -> Result<(), EngineError> {
     let dir = scratch("manifest-edit");
-    let mut v: serde_json::Value = serde_json::from_slice(&fs::read(dir.join("manifest.json")).unwrap()).unwrap();
+    let mut v: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.join("manifest.json")).unwrap()).unwrap();
     edit(&mut v);
     fs::write(dir.join("manifest.json"), serde_json::to_vec(&v).unwrap()).unwrap();
     Engine::new().open_package(&dir).map(|_| ())
 }
 
+type Edit = Box<dyn Fn(&mut serde_json::Value)>;
+
 #[test]
 fn manifest_schema_violations_are_rejected() {
-    let cases: Vec<(&str, Box<dyn Fn(&mut serde_json::Value)>)> = vec![
-        ("missing license", Box::new(|v| { v["package"].as_object_mut().unwrap().remove("license"); })),
-        ("missing distribution", Box::new(|v| { v.as_object_mut().unwrap().remove("distribution"); })),
-        ("unknown top-level key", Box::new(|v| { v["files"] = serde_json::json!([]); })),
-        ("unknown package key", Box::new(|v| { v["package"]["owner"] = "x".into(); })),
-        ("empty lexicons", Box::new(|v| { v["lexicons"] = serde_json::json!([]); })),
-        ("empty requires", Box::new(|v| { v["package"]["requires"] = serde_json::json!([]); })),
-        ("bad distribution", Box::new(|v| { v["distribution"] = "public".into(); })),
-        ("bad build mode", Box::new(|v| { v["build"]["mode"] = "fast".into(); })),
-        ("bad sha256", Box::new(|v| { v["sources"][0]["original"]["sha256"] = "ABC".into(); })),
-        ("importSettings not an object", Box::new(|v| { v["sources"][0]["original"]["importSettings"] = "x".into(); })),
-        ("source without meta", Box::new(|v| { v["sources"][1].as_object_mut().unwrap().remove("meta"); })),
-        ("profile without hash", Box::new(|v| { v["build"]["profile"] = serde_json::json!({"id":"p","version":"1"}); })),
+    let cases: Vec<(&str, Edit)> = vec![
+        (
+            "missing license",
+            Box::new(|v| {
+                v["package"].as_object_mut().unwrap().remove("license");
+            }),
+        ),
+        (
+            "missing distribution",
+            Box::new(|v| {
+                v.as_object_mut().unwrap().remove("distribution");
+            }),
+        ),
+        (
+            "empty lexicons",
+            Box::new(|v| {
+                v["lexicons"] = serde_json::json!([]);
+            }),
+        ),
+        (
+            "empty requires",
+            Box::new(|v| {
+                v["package"]["requires"] = serde_json::json!([]);
+            }),
+        ),
+        (
+            "bad distribution",
+            Box::new(|v| {
+                v["distribution"] = "public".into();
+            }),
+        ),
+        (
+            "bad build mode",
+            Box::new(|v| {
+                v["build"]["mode"] = "fast".into();
+            }),
+        ),
+        (
+            "bad sha256",
+            Box::new(|v| {
+                v["sources"][0]["original"]["sha256"] = "ABC".into();
+            }),
+        ),
+        (
+            "importSettings not an object",
+            Box::new(|v| {
+                v["sources"][0]["original"]["importSettings"] = "x".into();
+            }),
+        ),
+        (
+            "source without meta",
+            Box::new(|v| {
+                v["sources"][1].as_object_mut().unwrap().remove("meta");
+            }),
+        ),
+        (
+            "profile without hash",
+            Box::new(|v| {
+                v["build"]["profile"] = serde_json::json!({"id":"p","version":"1"});
+            }),
+        ),
     ];
     for (name, edit) in cases {
         match manifest_with(edit) {
-            Err(EngineError::InvalidFile { file, .. }) => assert_eq!(file, "manifest.json", "{name}"),
+            Err(EngineError::InvalidFile { file, .. }) => {
+                assert_eq!(file, "manifest.json", "{name}")
+            }
             other => panic!("{name}: expected InvalidFile, got {other:?}"),
         }
     }
@@ -108,14 +181,17 @@ fn manifest_optional_parts_are_accepted() {
         v["package"]["requires"] = serde_json::json!([{"ref":"base","version":"1"}]);
         v["sources"][0]["original"]["importSettings"] = serde_json::json!({"k":1});
     }).unwrap();
-    manifest_with(|v| { v.as_object_mut().unwrap().remove("build"); }).unwrap();
+    manifest_with(|v| {
+        v.as_object_mut().unwrap().remove("build");
+    })
+    .unwrap();
 }
 
 #[test]
 fn load_graph_reads_edge_rows() {
     let mut e = Engine::new();
     e.open_package(&fixture()).unwrap();
-    assert_eq!(e.load_graph(&fixture()).unwrap(), 1);
+    assert_eq!(e.load_graph(&fixture()).unwrap().rows, 1);
     let r = &e.graph_edges()[0];
     assert_eq!(r.from, "ex-00000001-n");
     assert_eq!(r.to, EdgeTarget::Id("ex-00000002-n".into()));
@@ -129,7 +205,7 @@ fn graph_with(json: &str) -> Result<usize, EngineError> {
     fs::write(dir.join("graph.json"), json).unwrap();
     let mut e = Engine::new();
     e.open_package(&dir).unwrap();
-    e.load_graph(&dir)
+    e.load_graph(&dir).map(|g| g.rows)
 }
 
 #[test]
@@ -145,17 +221,39 @@ fn graph_accepts_value_targets_ctx_and_period() {
 fn graph_schema_violations_are_rejected() {
     let cases = [
         ("missing relType", r#"{"edges":[{"from":"a","to":"b"}]}"#),
-        ("unknown edge key", r#"{"edges":[{"from":"a","to":"b","relType":"r","weight":1}]}"#),
-        ("unknown top-level key", r#"{"edges":[],"version":1}"#),
         ("no edges key", r#"{}"#),
-        ("bad status", r#"{"edges":[{"from":"a","to":"b","relType":"r","status":"maybe"}]}"#),
-        ("bad method", r#"{"edges":[{"from":"a","to":"b","relType":"r","method":"Guess"}]}"#),
-        ("LLMBasedProposal in graph", r#"{"edges":[{"from":"a","to":"b","relType":"r","method":"LLMBasedProposal","status":"proposed","confidenceScore":0.5}]}"#),
-        ("proposed without confidenceScore", r#"{"edges":[{"from":"a","to":"b","relType":"r","status":"proposed"}]}"#),
-        ("confidenceScore above 1", r#"{"edges":[{"from":"a","to":"b","relType":"r","confidenceScore":1.5}]}"#),
-        ("bad attestation", r#"{"edges":[{"from":"a","to":"b","relType":"r","attestation":"rumor"}]}"#),
-        ("value target without unit", r#"{"edges":[{"from":"a","to":{"value":1},"relType":"r"}]}"#),
-        ("source without sourceId", r#"{"edges":[{"from":"a","to":"b","relType":"r","sources":[{"agrees":true}]}]}"#),
+        (
+            "bad status",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","status":"maybe"}]}"#,
+        ),
+        (
+            "bad method",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","method":"Guess"}]}"#,
+        ),
+        (
+            "LLMBasedProposal in graph",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","method":"LLMBasedProposal","status":"proposed","confidenceScore":0.5}]}"#,
+        ),
+        (
+            "proposed without confidenceScore",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","status":"proposed"}]}"#,
+        ),
+        (
+            "confidenceScore above 1",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","confidenceScore":1.5}]}"#,
+        ),
+        (
+            "bad attestation",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","attestation":"rumor"}]}"#,
+        ),
+        (
+            "value target without unit",
+            r#"{"edges":[{"from":"a","to":{"value":1},"relType":"r"}]}"#,
+        ),
+        (
+            "source without sourceId",
+            r#"{"edges":[{"from":"a","to":"b","relType":"r","sources":[{"agrees":true}]}]}"#,
+        ),
         ("not json", "edges"),
     ];
     for (name, json) in cases {
@@ -171,7 +269,7 @@ fn failed_graph_load_keeps_the_previous_rows() {
     let dir = scratch("graph-keep");
     let mut e = Engine::new();
     e.open_package(&dir).unwrap();
-    assert_eq!(e.load_graph(&dir).unwrap(), 1);
+    assert_eq!(e.load_graph(&dir).unwrap().rows, 1);
     fs::write(dir.join("graph.json"), r#"{"edges":[{"from":"a"}]}"#).unwrap();
     assert!(e.load_graph(&dir).is_err());
     assert_eq!(e.graph_edges().len(), 1);
@@ -190,7 +288,7 @@ fn missing_graph_file_is_an_error() {
 fn load_ground_is_lazy_and_reads_lines_on_demand() {
     let mut e = Engine::new();
     e.open_package(&fixture()).unwrap();
-    assert!(e.load_ground(&fixture()).unwrap());
+    assert!(e.load_ground(&fixture()).unwrap().available);
     let l = e.ground_line(0).unwrap();
     assert_eq!(l.source_id, "src-sample");
     assert_eq!(l.text, "\u{592a}\u{967d}\u{5149}\u{767a}\u{96fb}"); // same text as the fixture line
@@ -207,7 +305,7 @@ fn absent_ground_file_is_normal() {
     let mut e = Engine::new();
     let info = e.open_package(&dir).unwrap();
     assert!(!info.present.contains(&roles::GROUND));
-    assert_eq!(e.load_ground(&dir), Ok(false));
+    assert!(!e.load_ground(&dir).unwrap().available);
 }
 
 #[test]
@@ -216,10 +314,14 @@ fn bad_ground_lines_are_reported_only_when_read() {
     let good = fs::read_to_string(dir.join("ground.jsonl")).unwrap();
     let bad_hash = good.replace("54d60892", "XYZ");
     let missing = r#"{"sourceId":"s","location":{"kind":"row","value":"2"},"text":"t"}"#;
-    fs::write(dir.join("ground.jsonl"), format!("{good}\n{bad_hash}\n{missing}\n")).unwrap();
+    fs::write(
+        dir.join("ground.jsonl"),
+        format!("{good}\n{bad_hash}\n{missing}\n"),
+    )
+    .unwrap();
     let mut e = Engine::new();
     e.open_package(&dir).unwrap();
-    assert_eq!(e.load_ground(&dir), Ok(true)); // loading does not parse lines
+    assert!(e.load_ground(&dir).unwrap().available); // loading does not check lines
     assert!(e.ground_line(0).is_ok());
     assert!(invalid(e.ground_line(1).unwrap_err(), "ground.jsonl line 2").contains("sha256"));
     invalid(e.ground_line(2).unwrap_err(), "ground.jsonl line 3");
@@ -234,4 +336,54 @@ fn reopening_a_package_drops_what_the_old_one_loaded() {
     e.open_package(&fixture()).unwrap();
     assert!(e.graph_edges().is_empty());
     assert!(e.ground_line(0).is_err());
+}
+
+#[test]
+fn only_a_4_x_vect_dictionary_is_opened() {
+    let unknown = |edit: &dyn Fn(&mut serde_json::Value)| match manifest_with(edit) {
+        Err(EngineError::UnknownFormat { format, version }) => (format, version),
+        other => panic!("expected UnknownFormat, got {other:?}"),
+    };
+    let pair = |f: &str, v: &str| (f.to_string(), v.to_string());
+    assert_eq!(
+        unknown(&|v| {
+            v.as_object_mut().unwrap().remove("format");
+        }),
+        pair("-", "4.0")
+    );
+    assert_eq!(
+        unknown(&|v| v["format"] = "other".into()),
+        pair("other", "4.0")
+    );
+    for version in ["5.0", "4", "4.", "4.x", "4.1.2", "14.0"] {
+        assert_eq!(
+            unknown(&|v| v["formatVersion"] = version.into()),
+            pair("vect-dictionary", version)
+        );
+    }
+    assert_eq!(
+        unknown(&|v| v["formatVersion"] = 4.into()),
+        pair("vect-dictionary", "4")
+    );
+    assert_eq!(
+        unknown(&|v| v["formatVersion"] = serde_json::json!(4.0)),
+        pair("vect-dictionary", "4.0")
+    );
+    // the marker comes first: a future format with another shape is not reported as a parse error
+    assert_eq!(
+        unknown(&|v| *v = serde_json::json!({"format": "vect-dictionary", "formatVersion": "5.0"})),
+        pair("vect-dictionary", "5.0")
+    );
+}
+
+#[test]
+fn a_later_4_x_with_unknown_keys_opens() {
+    manifest_with(|v| {
+        v["formatVersion"] = "4.12".into();
+        v["later"] = 1.into();
+        v["package"]["owner"] = "x".into();
+        v["sources"][0]["meta"]["later"] = 1.into();
+        v["lexicons"][0]["later"] = 1.into();
+    })
+    .unwrap();
 }

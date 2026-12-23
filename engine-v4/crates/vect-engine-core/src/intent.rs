@@ -18,10 +18,16 @@ pub struct LayerWeights(pub BTreeMap<LayerId, f32>);
 #[derive(Default)]
 pub struct Intent {}
 impl Intent {
-    pub fn load(&mut self, _raw: &IntentRaw) -> Result<LayerWeights> { Err(EngineError::Provisional("L10 intent.json format")) }
+    pub fn load(&mut self, _raw: &IntentRaw) -> Result<LayerWeights> {
+        Err(EngineError::Provisional("L10 intent.json format"))
+    }
     /// Stage 5. Where ranking lives (engine vs Editor) is undecided; engine is the proposal.
-    pub fn rank(&self, _c: Vec<crate::pipeline::Ranked>, _w: &LayerWeights, _s: &RuntimeSettings)
-        -> Result<Vec<crate::pipeline::Ranked>> {
+    pub fn rank(
+        &self,
+        _c: Vec<crate::pipeline::Ranked>,
+        _w: &LayerWeights,
+        _s: &RuntimeSettings,
+    ) -> Result<Vec<crate::pipeline::Ranked>> {
         Err(EngineError::Provisional("L10 rank"))
     }
 }

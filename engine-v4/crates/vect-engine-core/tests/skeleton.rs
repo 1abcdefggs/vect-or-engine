@@ -5,36 +5,75 @@
 //! Skeleton behaviour tests: decided rules are real, undecided/unwritten parts report their state.
 use vect_engine_core::ids::{layers, stages, LayerId};
 use vect_engine_core::settings::RuntimeSettings;
-use vect_engine_core::vectors::{Fingerprint, QueryVector, VectorSpace};
+use vect_engine_core::vectors::{Fingerprint, ModelRef, Query, Roles, SpaceInfo, VectorSpace};
 use vect_engine_core::{Engine, EngineError};
 
 fn fp() -> Fingerprint {
-    Fingerprint { model_name: "e5".into(), version_hash: "h1".into(), quantization: "f16".into(),
-        prefix: "query: ".into(), dim: 3, metric: "cosine".into() }
+    Fingerprint {
+        revision: "h1".into(),
+        pooling: "mean".into(),
+        normalize: true,
+        metric: "cosine".into(),
+        prefix: "query: ".into(),
+        dim: 3,
+        dtype: "f16".into(),
+    }
 }
-fn space() -> VectorSpace { VectorSpace { id: "s".into(), fingerprint: fp(), count: 0, indexed: false } }
+fn check(f: Fingerprint, len: usize) -> Result<(), EngineError> {
+    let info = SpaceInfo {
+        space: "s".into(),
+        model: ModelRef {
+            id: "e5".into(),
+            hf_id: None,
+            revision: "h1".into(),
+        },
+        dimensions: 3,
+        storage_dtype: "float32".into(),
+        pooling: "mean".into(),
+        normalize: true,
+        metric: "cosine".into(),
+        roles: Roles {
+            query: "query: ".into(),
+            passage: String::new(),
+        },
+        ..Default::default()
+    };
+    let space = VectorSpace::new(info, vec![], vec![]).unwrap();
+    space.check_query(&Query {
+        fingerprint: &f,
+        vectors: &[vec![0.0; len]],
+    })
+}
 
 #[test]
 fn fingerprint_match_passes() {
-    let q = QueryVector { fingerprint: fp(), data: vec![0.0; 3] };
-    assert!(space().check_query(&q).is_ok());
+    assert!(check(fp(), 3).is_ok());
 }
 #[test]
 fn fingerprint_mismatch_lists_all_differing_fields() {
-    let mut f = fp(); f.quantization = "int8".into(); f.prefix = "".into();
-    let q = QueryVector { fingerprint: f, data: vec![0.0; 3] };
-    assert_eq!(space().check_query(&q), Err(EngineError::FingerprintMismatch(vec!["quantization", "prefix"])));
+    let mut f = fp();
+    f.pooling = "cls".into();
+    f.prefix = "".into();
+    assert_eq!(
+        check(f, 3),
+        Err(EngineError::FingerprintMismatch(vec!["pooling", "prefix"]))
+    );
 }
 #[test]
 fn metric_mismatch_is_rejected() {
-    let mut f = fp(); f.metric = "dot".into();
-    let q = QueryVector { fingerprint: f, data: vec![0.0; 3] };
-    assert_eq!(space().check_query(&q), Err(EngineError::FingerprintMismatch(vec!["metric"])));
+    let mut f = fp();
+    f.metric = "dot".into();
+    assert_eq!(
+        check(f, 3),
+        Err(EngineError::FingerprintMismatch(vec!["metric"]))
+    );
 }
 #[test]
 fn dimension_mismatch_is_an_error() {
-    let q = QueryVector { fingerprint: fp(), data: vec![0.0; 4] };
-    assert_eq!(space().check_query(&q), Err(EngineError::DimensionMismatch { want: 3, got: 4 }));
+    assert_eq!(
+        check(fp(), 4),
+        Err(EngineError::DimensionMismatch { want: 3, got: 4 })
+    );
 }
 #[test]
 fn queries_before_open_package_say_so() {
@@ -44,10 +83,19 @@ fn queries_before_open_package_say_so() {
 #[test]
 fn provisional_layers_report_provisional_not_unimplemented() {
     let e = Engine::new();
-    let target = vect_engine_core::rules::RuleTarget { text: "x".into(), node: None };
-    assert!(matches!(e.check_rules(&target), Err(EngineError::Provisional(_))));
+    let target = vect_engine_core::rules::RuleTarget {
+        text: "x".into(),
+        node: None,
+    };
+    assert!(matches!(
+        e.check_rules(&target),
+        Err(EngineError::Provisional(_))
+    ));
     assert!(matches!(e.rank(vec![]), Err(EngineError::Provisional(_))));
-    assert!(matches!(e.fill_template("t", &[]), Err(EngineError::Provisional(_))));
+    assert!(matches!(
+        e.fill_template("t", &[]),
+        Err(EngineError::Provisional(_))
+    ));
 }
 #[test]
 fn ids_are_open_not_closed() {

@@ -44,7 +44,12 @@ pub struct Pipeline {
 
 impl Pipeline {
     pub fn builtin() -> Self {
-        Self { order: stages::DEFAULT_ORDER.to_vec(), interceptors: vec![] }
+        Self {
+            order: stages::DEFAULT_ORDER.to_vec(),
+            interceptors: vec![],
+        }
     }
-    pub fn run(&self, _cx: &mut InferContext) -> Result<()> { Err(EngineError::Unimplemented("infer")) }
+    pub fn run(&self, _cx: &mut InferContext) -> Result<()> {
+        Err(EngineError::Unimplemented("infer"))
+    }
 }

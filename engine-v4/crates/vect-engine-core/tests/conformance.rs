@@ -108,7 +108,12 @@ fn entrypoint_names_match_spec_napi_set() {
     let rust_names: BTreeSet<String> = ENTRYPOINTS.iter().map(|e| e.name.to_string()).collect();
     let spec_names: BTreeSet<String> = spec_entrypoints(&spec)
         .iter()
-        .map(|e| e["napi"].as_str().expect("napi must be a string").to_string())
+        .map(|e| {
+            e["napi"]
+                .as_str()
+                .expect("napi must be a string")
+                .to_string()
+        })
         .collect();
 
     assert!(

@@ -2,4 +2,6 @@
 // SPDX-License-Identifier: MIT
 // https://github.com/1abcdefggs/vect-or-engine
 
-fn main() { napi_build::setup(); }
+fn main() {
+    napi_build::setup();
+}
