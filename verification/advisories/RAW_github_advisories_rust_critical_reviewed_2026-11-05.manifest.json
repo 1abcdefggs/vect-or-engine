@@ -1,0 +1,11 @@
+{
+  "source": "GitHub Advisory Database (REST API)",
+  "endpoint": "/advisories?ecosystem=rust&severity=critical&type=reviewed&per_page=100",
+  "webQuery": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Arust+severity%3Acritical",
+  "fetchedAt": "2026-11-05T10:43:50.186Z",
+  "advisoryCount": 217,
+  "publishedFirst": "2021-07-12T17:03:27Z",
+  "publishedLast": "2026-10-28T21:14:14Z",
+  "rawFile": "RAW_github_advisories_rust_critical_reviewed_2026-11-05.json",
+  "sha256": "ce7a1d2a6207f3e00a736931c6d0d9b2897d42cfa9877c9820a37c1664f555a2"
+}
