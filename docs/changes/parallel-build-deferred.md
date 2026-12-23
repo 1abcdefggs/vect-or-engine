@@ -27,6 +27,10 @@ Reference build times (sequential, 384 dimensions, `verification/c2/threshold_pa
 - Only if sharding fails the measurement: concurrent insertion with a lock per node, layers drawn up front from the same random sequence, the first ~1,000 nodes inserted sequentially, a shared neighbour-choice function so both builders use the same code
 - Constraints: the sequential build stays the default; any parallel mode is opt-in (for example `buildIndex({ parallel: true })`); a dedicated pool with cores - 1 threads so the UI keeps a core; `r2_two_builds_equal` stays unchanged
 
+## Measurements so far
+
+A prototype of the sharded build was measured twice (2026-11-06 and 2026-11-07, synthetic data). The result is inconclusive: see `parallel-build-sharded-design.md` before measuring again. The prototype is `examples/shards.rs`.
+
 ## Acceptance numbers for a future implementation
 
 - At least 3 times faster on 8 logical CPUs at 10,000 items
