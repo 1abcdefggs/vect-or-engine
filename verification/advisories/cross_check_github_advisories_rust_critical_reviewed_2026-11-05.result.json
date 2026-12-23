@@ -1,0 +1,149 @@
+{
+  "rawFile": "RAW_github_advisories_rust_critical_reviewed_2026-11-05.json",
+  "advisories": 217,
+  "lockedPackages": 64,
+  "nameMatches": 14,
+  "affected": 0,
+  "rows": [
+    {
+      "id": "GHSA-43w2-9j62-hq99",
+      "cve": "CVE-2021-25900",
+      "crate": "smallvec",
+      "locked": "1.15.2",
+      "vulnerableRange": ">= 0.6.3, < 0.6.14",
+      "firstPatched": "0.6.14",
+      "affected": false,
+      "summary": "Buffer overflow in SmallVec::insert_many"
+    },
+    {
+      "id": "GHSA-43w2-9j62-hq99",
+      "cve": "CVE-2021-25900",
+      "crate": "smallvec",
+      "locked": "1.15.2",
+      "vulnerableRange": ">= 1.0.0, < 1.6.1",
+      "firstPatched": "1.6.1",
+      "affected": false,
+      "summary": "Buffer overflow in SmallVec::insert_many"
+    },
+    {
+      "id": "GHSA-pqqp-xmhj-wgcw",
+      "cve": "CVE-2021-32810",
+      "crate": "crossbeam-deque",
+      "locked": "0.8.7",
+      "vulnerableRange": "< 0.7.4",
+      "firstPatched": "0.7.4",
+      "affected": false,
+      "summary": "crossbeam-deque Data Race before v0.7.4 and v0.8.1"
+    },
+    {
+      "id": "GHSA-pqqp-xmhj-wgcw",
+      "cve": "CVE-2021-32810",
+      "crate": "crossbeam-deque",
+      "locked": "0.8.7",
+      "vulnerableRange": ">= 0.8.0, < 0.8.1",
+      "firstPatched": "0.8.1",
+      "affected": false,
+      "summary": "crossbeam-deque Data Race before v0.7.4 and v0.8.1"
+    },
+    {
+      "id": "GHSA-6q5w-m3c5-rv95",
+      "cve": "CVE-2020-35866",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Data races in rusqlite"
+    },
+    {
+      "id": "GHSA-28ph-f7gx-fqj8",
+      "cve": "CVE-2020-35867",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Data races in rusqlite"
+    },
+    {
+      "id": "GHSA-3cgf-9m6x-pwwr",
+      "cve": "CVE-2020-35868",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Data races in rusqlite"
+    },
+    {
+      "id": "GHSA-8h4j-vm3r-vcq3",
+      "cve": "CVE-2020-35870",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Use after free in rusqlite"
+    },
+    {
+      "id": "GHSA-q3cc-7p7g-392c",
+      "cve": "CVE-2020-35873",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Use after free in rusqlite"
+    },
+    {
+      "id": "GHSA-8r7q-r9mx-35rh",
+      "cve": "CVE-2020-35869",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Mishandling of format strings in rusqlite"
+    },
+    {
+      "id": "GHSA-g4w7-3qr8-5623",
+      "cve": "CVE-2020-35872",
+      "crate": "rusqlite",
+      "locked": "0.31.0",
+      "vulnerableRange": "< 0.23.0",
+      "firstPatched": "0.23.0",
+      "affected": false,
+      "summary": "Improper type usage in rusqlite"
+    },
+    {
+      "id": "GHSA-mm7v-vpv8-xfc3",
+      "cve": "CVE-2019-15551",
+      "crate": "smallvec",
+      "locked": "1.15.2",
+      "vulnerableRange": ">= 0.6.5, < 0.6.10",
+      "firstPatched": "0.6.10",
+      "affected": false,
+      "summary": "Double free in smallvec"
+    },
+    {
+      "id": "GHSA-69gw-hgj3-45m7",
+      "cve": "CVE-2019-15554",
+      "crate": "smallvec",
+      "locked": "1.15.2",
+      "vulnerableRange": ">= 0.6.3, < 0.6.10",
+      "firstPatched": "0.6.10",
+      "affected": false,
+      "summary": "Memory corruption in smallvec"
+    },
+    {
+      "id": "GHSA-rxr4-x558-x7hw",
+      "cve": "CVE-2018-20991",
+      "crate": "smallvec",
+      "locked": "1.15.2",
+      "vulnerableRange": ">= 0.3.2, < 0.6.3",
+      "firstPatched": "0.6.3",
+      "affected": false,
+      "summary": "Double free in smallvec"
+    }
+  ]
+}

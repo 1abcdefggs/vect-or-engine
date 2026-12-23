@@ -30,6 +30,22 @@ The MCP request gate described below was added and then removed together with th
 
 ---
 
+## [0.3.15] - 2026-12-23
+
+The engine code and its API are the same as in 0.3.14; the dependencies are updated.
+
+### Security
+- Updated `serde_json` to 1.0.157 in `Cargo.lock` (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), and moved off the yanked `serde` 1.0.229 and `pin-project-lite` 0.2.17
+
+### Added
+- `docs/changes/parallel-build-sharded-design.md` and `examples/shards.rs`: design, prototype and two measured runs of a sharded parallel index build. The result is inconclusive and the engine is unchanged (R2)
+- `verification/advisories/`: Rust advisory reference data (GitHub Advisory Database, critical, fetched 2026-11-05), the fetch and cross-check scripts, and the results of 2026-11-05 and 2026-12-23
+
+### Changed
+- README: corrected against the code: exact search under 10,000 entries, the functions VectOrEdit calls and how it installs the package, Rust 1.88, the build features, 12 functions, the repository layout
+
+---
+
 ## [0.3.14] - 2026-11-06
 
 Phase D of the 0.4.0 work (cache and input). Change-log rows: `docs/changes/v0.4.0.csv` (P7, P8, R4, S3, S6, S9; S1 closes with the fixed Edit release).

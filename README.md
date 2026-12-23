@@ -22,13 +22,13 @@ A guideline profile (JSON) lists keywords, patterns and thresholds. `loadProfile
 
 ### Finds Related Knowledge Entries by Vector Similarity (HNSW)
 
-A knowledge base is a list of entries with 384-dimensional vectors (the dimension the project's embedding model uses). The engine keeps vectors as exact `f32` in one contiguous matrix that the exact scan and the HNSW graph share (the SQLite cache stores `f16`), builds an HNSW graph (heuristic neighbour selection; M = 16, M0 = 32, efConstruction = 200, efSearch = 64) and returns the nearest entries by cosine similarity. Search accuracy is measured in [How accurate the search is](#how-accurate-the-search-is-recall).
+A knowledge base is a list of entries with 384-dimensional vectors (the dimension the project's embedding model uses). The engine keeps vectors as exact `f32` in one contiguous matrix that the exact scan and the HNSW graph share (the SQLite cache stores `f16`), and returns the nearest entries by cosine similarity. Under 10,000 entries every vector is compared (exact scan); from 10,000 entries an HNSW graph is used once `buildIndex` has built it (heuristic neighbour selection; M = 16, M0 = 32, efConstruction = 200, efSearch = 64). Search accuracy is measured in [How accurate the search is](#how-accurate-the-search-is-recall).
 
 How the core stores and scans vectors:
 
 - Knowledge files are read once with `fs::read` and parsed (no memory mapping, no `unsafe`); files over 1 GiB are rejected
 - The dot product is safe Rust with 16 independent accumulators over fixed-size chunks and one fixed summation order, used by the exact scan and the index alike; the compiler vectorises it at the build target's baseline (SSE2 unless `target-cpu` is raised)
-- Without an index, or for mid-size data, a parallel linear scan with `rayon` is used
+- The exact scan runs in parallel with `rayon`. It is also used from 10,000 entries on while no index is built
 - The Rust API also has a `SearchQuery` bundle (top-k, minimum similarity threshold, slot routing); the N-API `search` takes only the vector and `topK`
 
 ### Runs Offline Inside the App, with No Server and No Network
@@ -51,15 +51,15 @@ The engine is loaded into the host process as a `.node` addon built with `napi-r
 
 | VectOrEdit feature | Engine functions |
 | :--- | :--- |
-| Guideline linter (markers while typing) | `loadProfile`, `validateSync` |
-| Knowledge search (<kbd>Alt</kbd>+<kbd>S</kbd>) | `loadKnowledgeBase`, `buildIndex`, `search` |
+| Guideline linter (markers while typing) | `loadProfile`, `validate` |
+| Knowledge search (<kbd>Alt</kbd>+<kbd>S</kbd>) | `loadKnowledgeBaseFromString`, `buildIndex`, `search` |
 | Build shown in About (planned) | `buildInfo` |
 
 The query vectors come from VectOrEdit's own embedding model; the engine does not create embeddings.
 
 ### How Edit Loads the Engine (N-API in the Main Process)
 
-VectOrEdit depends on a sibling checkout (`"@1abcdefggs/vect-or-engine": "file:../vect-or-engine"`), loads the built `.node` in the Electron main process, and ships it with its installer.
+VectOrEdit installs the published package from GitHub Packages at a fixed version, loads the built `.node` in the Electron main process, and ships it with its installer.
 
 ---
 
@@ -67,7 +67,8 @@ VectOrEdit depends on a sibling checkout (`"@1abcdefggs/vect-or-engine": "file:.
 
 ![Recall@10 on synthetic data: previous default vs current default](verification/recall/results/recall_before_after.svg)
 
-- On the project's own embeddings (3,840 vectors), the search finds 99.8% of the true 10 nearest entries (recall@10 0.998)
+- On the project's own embeddings (3,840 vectors), the HNSW index finds 99.8% of the true 10 nearest entries (recall@10 0.998)
+- These figures are for the HNSW index. Under 10,000 entries the engine now compares every vector, so nothing is missed
 - On synthetic data, the current default raised recall in every case shown above; random (uniform) vectors at 10,000 entries remain the hard case (0.48)
 - Details: [How Accurate the Search Is](#how-accurate-the-search-is-recall) below, and the full procedure and reports in [verification/recall](verification/recall/README.md)
 
@@ -86,7 +87,7 @@ The published package contains the `.node` addon for Windows x64 only. The core 
 
 [![npm](https://img.shields.io/badge/npm-%401abcdefggs%2Fvect--or--engine-CB3837?style=flat-square&logo=npm)](https://github.com/1abcdefggs/vect-or-engine/packages)
 
-The package is published to GitHub Packages (latest published: 0.3.6). npm needs the scope's registry and a token with `read:packages`, for example in `.npmrc`:
+The package is published to GitHub Packages ([versions](https://github.com/1abcdefggs/vect-or-engine/packages)). npm needs the scope's registry and a token with `read:packages`, for example in `.npmrc`:
 
 ```ini
 @1abcdefggs:registry=https://npm.pkg.github.com
@@ -97,7 +98,7 @@ The package is published to GitHub Packages (latest published: 0.3.6). npm needs
 npm install @1abcdefggs/vect-or-engine
 ```
 
-### Use a Local Checkout Instead (How VectOrEdit Does It)
+### Use a Local Checkout Instead (for Engine Development)
 
 ```bash
 # Link a sibling checkout
@@ -110,7 +111,7 @@ Or depend on it with `"@1abcdefggs/vect-or-engine": "file:../vect-or-engine"` an
 
 ## Call the Engine from JavaScript / TypeScript
 
-### Function List: 11 Functions and Their Arguments
+### Function List: 12 Functions and Their Arguments
 
 All state (profile, knowledge base, index) lives in one engine instance per process.
 
@@ -225,7 +226,7 @@ The full procedure, reports and reproduction script are in [verification/recall]
 [![Rust](https://img.shields.io/badge/Rust-2021_Edition-DEA584?style=flat-square&logo=rust&logoColor=black)](https://www.rust-lang.org/)
 [![N-API](https://img.shields.io/badge/N--API-Native_Addon-green?style=flat-square&logo=cplusplus&logoColor=white)](https://napi.rs/)
 
-- [Rust](https://www.rust-lang.org/) (2021 edition, `cargo` v1.75+)
+- [Rust](https://www.rust-lang.org/) (2021 edition, 1.88 or later)
 - [Node.js](https://nodejs.org/) (v24+)
 
 ### Build the .node Addon
@@ -235,11 +236,11 @@ npm install
 npm run build
 ```
 
-The N-API bindings sit behind the `napi` Cargo feature. `npm run build` passes `--features napi` and produces the `.node` addon. A plain `cargo build` compiles the core engine and the CLI without N-API:
+The N-API bindings sit behind the `napi` Cargo feature. `npm run build` passes `--features napi,cache` and produces the `.node` addon. A plain `cargo build` compiles the core engine and the CLI without N-API:
 
 | Target | Command | Includes N-API |
 | :--- | :--- | :--- |
-| Node.js addon (`.node`) | `npm run build` (passes `--features napi`) | Yes |
+| Node.js addon (`.node`) | `npm run build` (passes `--features napi,cache`) | Yes |
 | CLI (`vect_or_engine_cli`) and plain `cargo build` | `cargo build` | No |
 
 The `napi_*` symbols exist only inside a running Node.js process, so keeping them out of the default build lets the CLI link on Linux (checked by the `Rust` CI workflow on ubuntu-latest).
@@ -295,17 +296,14 @@ vect-or-engine/
 ├── package.json        # npm package configuration & NAPI metadata (@1abcdefggs/vect-or-engine)
 ├── LICENSE             # MIT License
 ├── README.md           # Documentation
-├── scripts/
-│   └── engine-build-check.mjs # Checks that a built .node matches HEAD (npm run check:engine)
-├── examples/
-│   └── bench.rs        # HNSW recall and latency benchmark
-├── verification/
-│   └── recall/         # Recall procedure, reports and reproduction scripts
-├── test/
-│   ├── test-napi.js    # Node.js N-API integration tests
-│   ├── test-match-modes.js # Match modes literal / regex / both (needs a built .node)
-│   ├── test-engine-build-check.mjs # Build-check verdicts on the git history
-│   └── test-kb.json    # Minimal test dataset
+├── deny.toml           # cargo-deny rules (advisories, licences, bans, sources)
+├── scripts/            # Build check (npm run check:engine), change-log check, reproducible-build check
+├── docs/changes/       # Change log per item and design notes
+├── examples/           # Benchmarks and measurement tools (bench, store_scan, threshold, shards)
+├── verification/       # Measurement reports: recall, exact scan limit, advisories, validator
+├── fuzz/               # Fuzz targets
+├── tests/              # Rust integration tests
+├── test/               # Node.js tests and a small test dataset
 └── src/
     ├── lib.rs          # Crate root: core engine modules & public re-exports (no N-API)
     ├── napi_bindings.rs # N-API bindings & Node.js native interface (only with --features napi)
@@ -315,6 +313,8 @@ vect-or-engine/
     ├── validator.rs    # Real-time static linter & rule evaluator
     ├── translator.rs   # Term mapping & colloquial pattern matching
     ├── profile.rs      # Schema-driven profile deserializer
+    ├── matrix.rs       # Shared f32 matrix and the dot product
+    ├── limits.rs       # Size limits for files, rules and results
     └── engine_error.rs # Typed engine error definitions
 ```
 
@@ -326,6 +326,8 @@ vect-or-engine/
 
 No runtime npm dependencies; `npm audit` reports 0 vulnerabilities. GitHub Dependabot, code scanning (CodeQL) and secret scanning have 0 open alerts.
 
+Checked again on 2026-12-23: `cargo audit` reports no vulnerabilities in `Cargo.lock` after the `serde_json` update in 0.3.15 ([record](verification/advisories/README.md)).
+
 ### SQL and `unsafe` Code
 
 - **SQL**: the SQLite cache (`knowledge_store.rs`) uses prepared statements with bound parameters (`rusqlite::params!`); no SQL is built from strings
@@ -333,7 +335,7 @@ No runtime npm dependencies; `npm audit` reports 0 vulnerabilities. GitHub Depen
 
 ### Earlier Audit (Not Quoted)
 
-An earlier audit (2026-09-14) is kept as an internal record and is not published here. It did not cover the `unsafe` blocks or the experimental MCP server (removed in 0.4.0), so its rating is not quoted.
+An earlier audit (2026-09-14) is kept as an internal record and is not published here. It did not cover the `unsafe` blocks or the experimental MCP server (removed in 0.3.14), so its rating is not quoted.
 
 ---
 
