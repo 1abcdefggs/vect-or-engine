@@ -1,7 +1,8 @@
-# engine-v4 (skeleton, not wired into the root crate)
+# engine-v4 (not part of the npm package yet)
 
-Skeleton of the 10LAYER v4 engine: types, empty functions and tests. It is an independent Cargo
-workspace; the root `vect_or_engine` crate, its CI and its npm package are not changed by it.
+Reads 10LAYER v4 dictionary packages and searches their vectors. Parts of the other layers are still stubs.
+It is an independent Cargo workspace: the root `vect_or_engine` crate and its npm package are not changed by it,
+and the root CI workflow has its own job for it.
 
 - `crates/vect-engine-core`: pure Rust core. `Engine` is the only public surface.
 - `crates/vect-engine-napi`: thin N-API shell. `openPackage`, `spaces`, `loadVectors`, `checkGround`, `addSpace`,
@@ -49,4 +50,3 @@ Where ranking lives (engine or Editor) is undecided too.
 - Root API (`validateSync`, `loadKnowledgeBase`, `search(query, topK, ef)`, `buildIndex`, `kbInfo`) holds one global
   state with a fixed 384-dim assumption; v4 uses per-space search. Decide replace or coexist.
 - napi features differ (root: `napi4, tokio_rt`; here: `napi8, async`). The loaders that are still synchronous should become async tasks.
-- Root CI does not build `engine-v4/`.
