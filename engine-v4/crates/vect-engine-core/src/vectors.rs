@@ -32,6 +32,13 @@ pub struct Roles {
 pub struct TextTemplateRef {
     pub id: String,
     pub version: String,
+    /// WHY an Option, not an empty string: a file without it differs from a file with it, so their rows are not merged.
+    #[serde(
+        rename = "cleaningRuleVersion",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cleaning_rule_version: Option<String>,
 }
 
 /// The head of a `.vec.json`: everything except the rows. Unknown keys are accepted; `Engine::spaces` names them.
@@ -173,6 +180,10 @@ impl VectorSpace {
     /// and needs no access to it.
     pub fn from_dir(dir: &std::path::Path, space_id: &str) -> Result<Self> {
         crate::vec_file::load(dir, space_id)
+    }
+    /// The vector files directly in `dir`, described; nothing is loaded. Does not check the folder.
+    pub fn list(dir: &std::path::Path) -> Result<Vec<SpaceInfo>> {
+        crate::vec_file::spaces(dir)
     }
 
     /// For input that `check_info` and `check_values` have passed. WHY: the file loader checks per file, to name the wrong one.

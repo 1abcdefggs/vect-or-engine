@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use vect_engine_core::graph::EdgeTarget;
 use vect_engine_core::ids::roles;
 use vect_engine_core::package::Distribution;
-use vect_engine_core::{Engine, EngineError};
+use vect_engine_core::{Engine, EngineError, Opened};
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sample-package")
@@ -386,4 +386,86 @@ fn a_later_4_x_with_unknown_keys_opens() {
         v["lexicons"][0]["later"] = 1.into();
     })
     .unwrap();
+}
+
+#[test]
+fn another_folder_than_the_opened_one_is_refused() {
+    let (dir, other) = (scratch("opened"), scratch("other"));
+    let mut e = Engine::new();
+    // without a package that is the error, even for a folder that is not there
+    let missing = dir.join("missing");
+    assert_eq!(
+        e.spaces(&missing).err(),
+        Some(EngineError::PackageNotOpened)
+    );
+    e.open_package(&dir).unwrap();
+    let got = [
+        e.spaces(&other).err(),
+        e.load_vectors(&other, "s").err(),
+        e.load_graph(&other).err(),
+        e.load_ground(&other).err(),
+        e.check_ground(&other).err(),
+    ];
+    for g in got {
+        assert_eq!(g.map(|g| g.code()), Some("FolderMismatch"));
+    }
+    // the same folder written another way is accepted
+    let again = dir.join("..").join(dir.file_name().unwrap());
+    assert_eq!(e.load_graph(&again).unwrap().rows, 1);
+}
+
+#[test]
+fn a_folder_replaced_under_the_same_path_still_loads() {
+    let dir = scratch("replaced");
+    let mut e = Engine::new();
+    e.open_package(&dir).unwrap();
+    let new = scratch("replacement");
+    fs::rename(&dir, new.with_extension("old")).unwrap();
+    fs::rename(&new, &dir).unwrap();
+    assert_eq!(e.load_graph(&dir).unwrap().rows, 1);
+}
+
+#[test]
+fn present_finds_files_with_a_prefix() {
+    let dir = scratch("present");
+    let names = [
+        ("ex.s.vec.json", roles::VEC_META),
+        ("ex.s.vec.safetensors", roles::VEC_DATA),
+        ("ex.carryover.json", roles::CARRYOVER),
+        ("ex.guidance.json", roles::GUIDANCE_JSON),
+        ("report.template.json", roles::TEMPLATE),
+        ("ex.decomp.json", roles::DECOMP),
+        ("ex.exceptions.json", roles::EXCEPTIONS),
+        ("ex.corrections.json", roles::CORRECTIONS),
+    ];
+    let before = Engine::new().open_package(&dir).unwrap().present;
+    for (name, role) in &names {
+        assert!(!before.contains(role), "{name}");
+        fs::write(dir.join(name), "{}").unwrap();
+    }
+    let present = Engine::new().open_package(&dir).unwrap().present;
+    for (name, role) in &names {
+        assert!(present.contains(role), "{name}");
+    }
+}
+
+#[test]
+fn of_overlapping_opens_the_one_asked_for_last_wins() {
+    let (first_dir, second_dir) = (scratch("first"), scratch("second"));
+    let mut e = Engine::new();
+    let order = e.open_order();
+    let (first, second) = (order.next_ticket(), order.next_ticket());
+    // the second call is read first
+    e.store_package(second, Opened::from_dir(&second_dir).unwrap())
+        .unwrap();
+    let late = e.store_package(first, Opened::from_dir(&first_dir).unwrap());
+    assert_eq!(late, Err(EngineError::PackageChanged));
+    assert!(e.load_graph(&second_dir).is_ok());
+    assert!(e.load_graph(&first_dir).is_err());
+    // in call order both are stored, one after the other
+    let (third, fourth) = (order.next_ticket(), order.next_ticket());
+    e.store_package(third, Opened::from_dir(&first_dir).unwrap())
+        .unwrap();
+    e.store_package(fourth, Opened::from_dir(&second_dir).unwrap())
+        .unwrap();
 }

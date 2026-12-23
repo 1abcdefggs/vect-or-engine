@@ -6,8 +6,8 @@
 //!
 //! Design notes:
 //! - Deep Module: `Engine` is the surface; everything else is `pub(crate)`-shaped detail. One exception:
-//!   `VectorSpace::from_dir` / `new` build a space without the engine, for `Engine::insert_space`. `GroundCheck::from_dir` reads
-//!   ground.jsonl without it.
+//!   `VectorSpace::from_dir` / `new` build a space without the engine, for `Engine::insert_space`. `VectorSpace::list`,
+//!   `GroundCheck::from_dir` and `Opened::from_dir` read package files without it.
 //! - Open registries: layers, file roles and stages are string ids, never fixed 0..9 enums.
 //! - Module 0: `Engine::infer` runs the built-in stages directly; interceptors are optional.
 //! - PROVISIONAL: `rules` (L7), `template` (L9), `intent` (L10) shapes are placeholders until decided.
@@ -31,5 +31,5 @@ mod vec_file;
 pub mod vectors;
 
 mod engine;
-pub use engine::{Engine, LoadTicket};
+pub use engine::{Engine, Folder, LoadTicket, OpenOrder, OpenTicket, Opened};
 pub use error::{EngineError, Result};

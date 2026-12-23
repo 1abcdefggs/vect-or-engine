@@ -295,6 +295,19 @@ impl FileSource for DirSource {
     }
 }
 
+/// Names of the files directly in `dir`.
+fn file_names(dir: &Path) -> Result<Vec<String>> {
+    let io = |e: std::io::Error| EngineError::Io(e.to_string());
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(io)? {
+        let entry = entry.map_err(io)?;
+        if entry.path().is_file() {
+            names.push(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    Ok(names)
+}
+
 /// Reads manifest.json first and checks it against the v4 schema. Other loaders are allowed only after this succeeds
 /// (`Engine` enforces that). The registry lives outside the package, so it is never listed in `present`.
 pub fn open_package(dir: &Path) -> Result<PackageInfo> {
@@ -322,22 +335,26 @@ pub fn open_package(dir: &Path) -> Result<PackageInfo> {
     {
         present.push(LEXICON);
     }
-    // Fixed-name files only. wn.json / ext.wn.json names come from the manifest and the registry is outside.
+    // wn.json / ext.wn.json names come from the manifest and the registry is outside.
+    for role in [GROUND, MAP, GRAPH, INTENT] {
+        if src.exists(&role, role.as_str()) {
+            present.push(role);
+        }
+    }
+    // WHY by ending: these are named `<id>.<role>` (`<id>.<space>.vec.json`, `<name>.template.json`; 04-04 M-4).
+    let files = file_names(dir)?;
     for role in [
-        GROUND,
-        MAP,
-        GRAPH,
         DECOMP,
         VEC_DATA,
         VEC_META,
         GUIDANCE_JSON,
         TEMPLATE,
-        INTENT,
         CARRYOVER,
         EXCEPTIONS,
         CORRECTIONS,
     ] {
-        if src.exists(&role, role.as_str()) {
+        let ending = format!(".{}", role.as_str());
+        if files.iter().any(|f| f.ends_with(&ending)) {
             present.push(role);
         }
     }

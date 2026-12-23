@@ -44,6 +44,8 @@ pub enum EngineError {
     /// or the space was replaced while `mix_rows` made its sums.
     #[error("the package or the space changed during the call")]
     PackageChanged,
+    #[error("not the folder of the opened package: {0}")]
+    FolderMismatch(String),
     #[error("io: {0}")]
     Io(String),
 }
@@ -65,6 +67,7 @@ impl EngineError {
             Self::InvalidQuery(_) => "InvalidQuery",
             Self::InvalidArg(_) => "InvalidArg",
             Self::PackageChanged => "PackageChanged",
+            Self::FolderMismatch(_) => "FolderMismatch",
             Self::Io(_) => "Io",
         }
     }

@@ -3,12 +3,12 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 [PASS] C1 file manifest.json read by open_package
 [PASS] C1 file wn.json read by load_lexicon
 [PASS] C1 file ext.wn.json read by load_lexicon
-[PASS] C1 file ground.jsonl read by load_ground
+[PASS] C1 file ground.jsonl read by load_ground, check_ground
 [PASS] C1 file map.json read by load_mappings
 [PASS] C1 file graph.json read by load_graph
 [PASS] C1 file decomp.json read by load_lexicon
 [PASS] C1 file vec.safetensors read by load_vectors
-[PASS] C1 file vec.json read by load_vectors
+[PASS] C1 file vec.json read by spaces, load_vectors
 [PASS] C1 file guidance.md not read; listed in engine_ignores
 [PASS] C1 file guidance.json read by load_rules
 [PASS] C1 file template.json read by load_templates
@@ -22,6 +22,10 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 [PASS] C1 file WNDB_License.txt not read; listed in engine_ignores
 [PASS] C2 load open_package reads manifest.json
 [PASS] C2 load load_lexicon reads wn.json, ext.wn.json, carryover.json, corrections.json, decomp.json
+[PASS] C2 load spaces reads vec.json
+[PASS] C2 query add_space exempt (empty requires, provides=memory)
+[PASS] C2 query mix_rows exempt (empty requires, provides=memory)
+[PASS] C2 query row_vectors exempt (empty requires, provides=memory)
 [PASS] C2 load load_vectors reads vec.safetensors, vec.json
 [PASS] C2 load load_rules reads guidance.json, exceptions.json
 [PASS] C2 load load_intent reads intent.json
@@ -30,6 +34,7 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 [PASS] C2 load load_graph reads graph.json
 [PASS] C2 load load_registry reads registry
 [PASS] C2 load load_ground reads ground.jsonl
+[PASS] C2 load check_ground reads ground.jsonl
 [PASS] C2 query set_settings exempt (empty requires, provides=settings)
 [PASS] C2 query build_index reaches loader(s) load_vectors, open_package
 [PASS] C2 query kb_info reaches loader(s) open_package
@@ -66,7 +71,8 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 [PASS] C3 stage 6 file manifest.json reachable via explain
 [PASS] C3 stage 6 file ground.jsonl reachable via explain
 [PASS] C3 stage 7 file template.json reachable via fill_template
-[PASS] C4 no file is read by two or more loaders
+[WARN] C4 file ground.jsonl read by loaders check_ground, load_ground (overlay case)
+[WARN] C4 file vec.json read by loaders load_vectors, spaces (overlay case)
 [PASS] C5 no overlapping provides values
 [INFO] C6 entrypoint load_rules status=provisional
 [INFO] C6 entrypoint load_intent status=provisional
@@ -78,4 +84,4 @@ check_pairing: spec=spec/after.json name=after (improved proposal)
 --- z3 model (C1, C3) ---
 Z3 C1 unsat: Not(And(all files covered)) is unsatisfiable; all files covered
 Z3 C3 unsat: Not(And(all stage/file pairs covered)) is unsatisfiable; all pairs covered
-SUMMARY PASS=70 FAIL=0 WARN=0 INFO=6
+SUMMARY PASS=74 FAIL=0 WARN=2 INFO=6

@@ -3,13 +3,15 @@ name = "vect-engine-napi"
 edition.workspace = true
 version.workspace = true
 publish.workspace = true
+license.workspace = true
 rust-version.workspace = true
 
 [lib]
 crate-type = ["cdylib"]
 
 [dependencies]
-vect-engine-core = { path = "../vect-engine-core" }
+# WHY a version too: deny.toml refuses a dependency without one (wildcards = "deny")
+vect-engine-core = { path = "../vect-engine-core", version = "0.1.0" }
 napi = { version = "2", default-features = false, features = ["napi8", "serde-json", "async"] }
 napi-derive = "2"
 serde = "1"

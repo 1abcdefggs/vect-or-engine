@@ -9,8 +9,8 @@ use crate::package::DirSource;
 use crate::unknown::{self, Unknown};
 use crate::vectors::{check_info, check_values, SpaceInfo, VectorSpace};
 use safetensors::{Dtype, SafeTensors};
-use serde::de::{DeserializeOwned, IgnoredAny};
-use serde::Deserialize;
+use serde::de::{DeserializeOwned, IgnoredAny, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer as _};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 
@@ -68,6 +68,32 @@ fn parse<R: DeserializeOwned>(name: &str, bytes: &[u8]) -> Result<VecJson<R>> {
     Ok(json)
 }
 
+/// The `space` field alone; None when it cannot be read. WHY read by itself: a damaged file of another space must
+/// not stop a load.
+fn space_of(bytes: &[u8]) -> Option<String> {
+    struct Find<'a>(&'a mut Option<String>);
+    impl<'de> Visitor<'de> for Find<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("an object")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> std::result::Result<(), A::Error> {
+            while let Some(key) = map.next_key::<String>()? {
+                if key == "space" {
+                    *self.0 = Some(map.next_value()?);
+                    break;
+                }
+                map.next_value::<IgnoredAny>()?;
+            }
+            Ok(())
+        }
+    }
+    let mut space = None;
+    // WHY the result is dropped: stopping at the field leaves the object unread, which serde_json reports.
+    let _ = serde_json::Deserializer::from_slice(bytes).deserialize_map(Find(&mut space));
+    space
+}
+
 pub(crate) fn spaces(dir: &Path) -> Result<Vec<SpaceInfo>> {
     json_names(dir)?
         .iter()
@@ -87,13 +113,15 @@ pub(crate) fn spaces(dir: &Path) -> Result<Vec<SpaceInfo>> {
 pub(crate) fn load(dir: &Path, space_id: &str) -> Result<VectorSpace> {
     let mut head: Option<SpaceInfo> = None;
     let (mut refs, mut data) = (Vec::new(), Vec::<f32>::new());
-    // WHY every json is parsed: a space id can hold characters a file name cannot ("org/model"), so the name is
+    // WHY every json is opened: a space id can hold characters a file name cannot ("org/model"), so the name is
     // only a label. A package has one or two spaces.
     for name in &json_names(dir)? {
-        let json: VecJson<Row> = parse(name, &read(dir, name)?)?;
-        if json.info.space != space_id {
+        let bytes = read(dir, name)?;
+        // WHY a file without a readable space goes on to fail: skipping it could lose rows silently.
+        if space_of(&bytes).is_some_and(|space| space != space_id) {
             continue;
         }
+        let json: VecJson<Row> = parse(name, &bytes)?;
         let file_refs: Vec<String> = json.rows.into_iter().map(|r| r.reference).collect();
         check_info(&json.info).map_err(|reason| invalid(name, reason))?;
         let tensor = tensor_name(name);
@@ -102,7 +130,7 @@ pub(crate) fn load(dir: &Path, space_id: &str) -> Result<VectorSpace> {
             .map_err(|reason| invalid(&tensor, reason))?;
         match &head {
             Some(h) if !same_build(h, &json.info) => {
-                return Err(invalid(name, "model, dimensions, pooling or prefix differ from the other files of this space"));
+                return Err(invalid(name, "model, dimensions, pooling, prefix or text template differ from the other files of this space"));
             }
             Some(_) => {}
             None => head = Some(json.info),
@@ -125,6 +153,8 @@ fn same_build(a: &SpaceInfo, b: &SpaceInfo) -> bool {
         && a.dimensions == b.dimensions
         && a.pooling == b.pooling
         && a.roles == b.roles
+        // WHY: rows made from differently built texts do not compare.
+        && a.text_template == b.text_template
 }
 
 /// The tensor file beside a json: the same name with the other ending.

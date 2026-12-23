@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use vect_engine_core::vectors::{
     Fingerprint, Query, SearchOpts, SpaceHits, SpaceInfo, VectorSpace,
 };
-use vect_engine_core::{Engine, EngineError};
+use vect_engine_core::{Engine, EngineError, Folder};
 
 fn scratch() -> PathBuf {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -547,7 +547,7 @@ fn a_load_that_began_before_open_package_is_refused() {
     let dir = scratch();
     files("s", &["a"], &ROWS[..1]).write(&dir, "ex.s");
     let mut e = opened(&dir);
-    let from_files = e.vector_ticket().unwrap();
+    let from_files = e.vector_ticket(&Folder::new(&dir)).unwrap();
     let from_memory = e.load_ticket();
     let space = VectorSpace::from_dir(&dir, "s").unwrap();
     e.open_package(&dir).unwrap();
@@ -597,5 +597,62 @@ fn many_equal_similarities_rank_like_a_full_sort() {
             .remove(0)
             .hits;
         assert_eq!(hits, sorted[..top_k], "top_k {top_k}");
+    }
+}
+
+#[test]
+fn files_of_one_space_must_use_the_same_text_template() {
+    // the last case: absent in the first file, present in the second
+    for (key, other) in [
+        ("id", "nameOnly"),
+        ("version", "2"),
+        ("cleaningRuleVersion", "1"),
+    ] {
+        let dir = scratch();
+        let mut first = files("s", &["a"], &ROWS[..1]);
+        first.json["textTemplate"] = serde_json::json!({"id": "name", "version": "1"});
+        first.write(&dir, "one.s");
+        let mut second = files("s", &["b"], &ROWS[..1]);
+        second.json["textTemplate"] = first.json["textTemplate"].clone();
+        second.json["textTemplate"][key] = other.into();
+        second.write(&dir, "two.s");
+        match opened(&dir).load_vectors(&dir, "s") {
+            Err(EngineError::InvalidFile { file, reason }) => {
+                assert_eq!(file, "two.s.vec.json");
+                assert!(reason.contains("text template"), "{reason}");
+            }
+            other => panic!("expected InvalidFile, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn a_damaged_file_of_another_space_does_not_stop_a_load() {
+    let dir = scratch();
+    files("s", &["a"], &ROWS[..1]).write(&dir, "ex.s");
+    fs::write(
+        dir.join("ex.other.vec.json"),
+        r#"{"space":"other","rows":[{"ref""#,
+    )
+    .unwrap();
+    let mut e = opened(&dir);
+    assert_eq!(e.load_vectors(&dir, "s"), Ok(1));
+    // the damaged file is still an error for its own space and for the list
+    for got in [e.load_vectors(&dir, "other").err(), e.spaces(&dir).err()] {
+        assert!(
+            matches!(got, Some(EngineError::InvalidFile { ref file, .. }) if file == "ex.other.vec.json"),
+            "{got:?}"
+        );
+    }
+}
+
+#[test]
+fn a_file_whose_space_cannot_be_read_stops_every_load() {
+    let dir = scratch();
+    files("s", &["a"], &ROWS[..1]).write(&dir, "ex.s");
+    fs::write(dir.join("ex.x.vec.json"), r#"{"model":{"id""#).unwrap();
+    match opened(&dir).load_vectors(&dir, "s") {
+        Err(EngineError::InvalidFile { file, .. }) => assert_eq!(file, "ex.x.vec.json"),
+        other => panic!("expected InvalidFile, got {other:?}"),
     }
 }

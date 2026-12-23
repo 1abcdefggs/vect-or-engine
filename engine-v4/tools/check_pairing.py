@@ -176,7 +176,8 @@ def check_c5(spec, rep):
     groups = {}
     for ep in spec["entrypoints"]:
         p = ep["provides"]
-        if not p or p == ep["id"]:
+        # WHY memory: several entry points work on the same spaces in memory by design (see check_c2), no overlap.
+        if not p or p in (ep["id"], "memory"):
             continue
         groups.setdefault(p, []).append(ep["id"])
     found = False

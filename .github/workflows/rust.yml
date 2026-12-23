@@ -63,3 +63,11 @@ jobs:
         RUSTFLAGS: -D warnings
     - name: Build the N-API shell
       run: cargo build --manifest-path engine-v4/Cargo.toml -p vect-engine-napi
+    # WHY here too: the deny job reads only the root workspace; one deny.toml keeps one licence policy.
+    - name: Check advisories, licences, bans and sources
+      uses: EmbarkStudios/cargo-deny-action@v2
+      with:
+        command: check
+        manifest-path: engine-v4/Cargo.toml
+        # WHY absolute: the action runs in a container that mounts the repository here
+        command-arguments: --config /github/workspace/deny.toml

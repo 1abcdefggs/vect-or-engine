@@ -18,7 +18,12 @@ N-API test (writes its package with the vector writer of a vect-or-generate chec
 
 ## Vectors
 
-- `open_package` accepts `format: "vect-dictionary"` with `formatVersion: "4.<digits>"`.
+- `open_package` accepts `format: "vect-dictionary"` with `formatVersion: "4.<digits>"`. Of overlapping calls the one
+  made last wins; an earlier one that finishes after it is refused with `PackageChanged`.
+- The opened folder is remembered by its resolved path. `spaces`, `load_vectors`, `load_graph`, `load_ground` and
+  `check_ground` refuse another folder (`FolderMismatch`); a folder replaced under the same path is accepted.
+- `present` finds `map.json`, `graph.json`, `ground.jsonl` and `intent.json` by name, and the files named
+  `<id>.<role>` (vectors, template, guidance, carry-over, decomposition, exceptions, corrections) by their ending.
 - Fields the format does not list are accepted in `manifest.json`, `graph.json`, `ground.jsonl` and `*.vec.json`, and
   named in `unknown_fields` (N-API `unknownFields`) of `open_package`, `load_graph`, `spaces` and, for `ground.jsonl`, `check_ground`, so that
   a misspelt field name is seen. Wrong types, missing required fields and unknown values of closed lists are refused.
@@ -27,6 +32,8 @@ N-API test (writes its package with the vector writer of a vect-or-generate chec
 - `spaces` lists `<id>.<space>.vec.json`; `load_vectors` reads one space into memory (no mmap, so Studio can replace
   the folder). `add_space` builds the same space from memory. A shared engine reads the space outside its lock
   (`vector_ticket`, `VectorSpace::from_dir`, `insert_space`); a load overtaken by `open_package` is refused.
+  A damaged file of another space does not stop a load; a file whose space cannot be read does, and `spaces` fails on
+  any damaged file. Files of one space must agree on model, dimensions, pooling, prefixes and text template.
 - `search_space` is an exact scan (no index) and returns the hits, the similarity of given refs, and the mean and
   standard deviation over the space. The result does not depend on the number of threads.
 - `mix_rows` replaces rows by weighted sums of rows, scaled to length 1 (the host passes the links as numbers), and
@@ -42,10 +49,11 @@ Where ranking lives (engine or Editor) is undecided too.
 
 ## Before integrating with the root crate
 
-- Every path-taking N-API export must call `verify_safe_path` (`tests/repo_hygiene.rs`, S6). `openPackage`, `spaces`
-  and `loadVectors` apply a copy of the root N-API rule (empty and NUL refused); the other `load_*` methods take
+- Every path-taking N-API export must call `verify_safe_path` (`tests/repo_hygiene.rs`, S6). `openPackage`, `spaces`,
+  `loadVectors` and `checkGround` apply a copy of the root N-API rule (empty and NUL refused); the other `load_*` methods take
   `dir: String` without it. Use `src/limits.rs` for size bounds.
-- Every synchronous export must be wrapped in `catch_unwind` (S5); these are not yet.
+- Every synchronous export must be wrapped in `catch_unwind` (S5); these are not yet. `addSpace` and `searchSpace`
+  have it, because napi 2 panics on a BigInt inside their arguments.
 - `EngineError` exists in both crates; unify them.
 - Root API (`validateSync`, `loadKnowledgeBase`, `search(query, topK, ef)`, `buildIndex`, `kbInfo`) holds one global
   state with a fixed 384-dim assumption; v4 uses per-space search. Decide replace or coexist.

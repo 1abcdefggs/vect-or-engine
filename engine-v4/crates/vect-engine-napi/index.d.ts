@@ -7,7 +7,12 @@
 // A rejected promise carries `err.code`: a variant name of the Rust EngineError (UnknownFormat, InvalidFile,
 // SpaceNotFound, PackageChanged, ...), or InvalidArg, InvalidPath, Serialize or Panic from this shell.
 // An argument of the wrong type (a number where a string is expected, a plain array for a Float32Array) throws at
-// once: it is not a rejected promise and has no `err.code`.
+// once, not as a rejected promise, with a code of napi, not of EngineError (`StringExpected` for that number,
+// `InvalidArg` for that array). A BigInt inside `space` (addSpace) or `fingerprint` (searchSpace) throws at once the
+// same way, with napi's `GenericFailure`.
+// loadGraph and loadGround are synchronous and throw with the same `err.code` values as the promises reject with.
+// The other synchronous methods (kbInfo, lookup, analyze, infer, loadLexicon, ...) throw with `GenericFailure`.
+// Integers in results are numbers; beyond Number.MAX_SAFE_INTEGER they are BigInt.
 // Await each call before the next: calls run on worker threads and are not ordered among themselves.
 
 export interface SpaceInfo {
@@ -22,7 +27,7 @@ export interface SpaceInfo {
   normalize: boolean;
   metric: string;
   roles: { query: string; passage: string };
-  textTemplate: { id: string; version: string };
+  textTemplate: { id: string; version: string; cleaningRuleVersion?: string };
   /** Rows */
   count: number;
   /** Unknown fields of this file; filled by `spaces` */
@@ -56,7 +61,9 @@ export class Engine {
   constructor();
   /**
    * Opens a v4 package folder (manifest.json) and drops everything loaded before, added spaces included.
-   * Resolves to { manifest, present, unknownFields }.
+   * Resolves to { manifest, present, unknownFields }. Of overlapping calls the one made last wins: an earlier one
+   * that finishes after it rejects with PackageChanged. The folder is remembered by its resolved path; spaces,
+   * loadVectors, loadGraph, loadGround and checkGround refuse another one with FolderMismatch.
    */
   openPackage(dir: string): Promise<{ manifest: Record<string, unknown>; present: string[]; unknownFields: string[] }>;
   /** Reads graph.json. Synchronous. */

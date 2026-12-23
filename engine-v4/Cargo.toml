@@ -6,6 +6,8 @@ members = ["crates/vect-engine-core", "crates/vect-engine-napi"]
 edition = "2021"
 version = "0.1.0"
 publish = false
+# WHY: cargo-deny refuses a crate without a licence; the sources carry the same SPDX line.
+license = "MIT"
 rust-version = "1.88"
 
 [profile.release]

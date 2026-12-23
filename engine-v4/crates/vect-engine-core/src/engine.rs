@@ -17,16 +17,71 @@ use crate::provenance::{Ground, GroundCheck, GroundLoad, Provenance};
 use crate::settings::RuntimeSettings;
 use crate::vectors::{Query, SearchOpts, SpaceHits, SpaceInfo, VectorSpace};
 use std::collections::BTreeMap;
-use std::path::Path as FsPath;
+use std::path::{Path as FsPath, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// Taken before a space is built outside the engine; see `Engine::insert_space`.
 #[derive(Clone, Copy, Debug)]
 pub struct LoadTicket(u64);
 
+/// Numbers the open_package calls in the order they were made. WHY apart from the engine: a host takes the number
+/// without waiting for the engine lock.
+#[derive(Clone, Default)]
+pub struct OpenOrder(Arc<AtomicU64>);
+
+impl OpenOrder {
+    pub fn next_ticket(&self) -> OpenTicket {
+        OpenTicket(self.0.fetch_add(1, Ordering::Relaxed) + 1)
+    }
+}
+
+/// The place of one open_package call in that order; see `Engine::store_package`.
+#[derive(Clone, Copy, Debug)]
+pub struct OpenTicket(u64);
+
+/// A package read from its folder, not stored yet.
+pub struct Opened {
+    info: PackageInfo,
+    folder: PathBuf,
+}
+
+impl Opened {
+    /// Reads manifest.json. WHY apart from the engine: a shared engine reads files without its lock.
+    pub fn from_dir(dir: &FsPath) -> Result<Self> {
+        let info = crate::package::open_package(dir)?;
+        Ok(Self {
+            info,
+            folder: Folder::new(dir).resolved.map_err(EngineError::Io)?,
+        })
+    }
+}
+
+/// A folder resolved for comparison with the opened one. WHY apart from the engine: resolving reads the disk, which
+/// a shared engine must not do under its lock.
+pub struct Folder {
+    given: PathBuf,
+    /// The text of the Io error when it cannot be resolved. WHY kept: PackageNotOpened is reported before it.
+    resolved: std::result::Result<PathBuf, String>,
+}
+
+impl Folder {
+    pub fn new(dir: &FsPath) -> Self {
+        Self {
+            given: dir.to_path_buf(),
+            resolved: std::fs::canonicalize(dir).map_err(|e| e.to_string()),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Engine {
     package: Option<PackageInfo>,
+    /// The resolved folder of `package`.
+    folder: PathBuf,
+    opens: OpenOrder,
+    /// Ticket of the stored package.
+    stored: u64,
     /// Counts the successful open_package calls. WHY a counter, not the folder: reopening the same folder
     /// after Studio replaced it must also refuse a load that began before.
     generation: u64,
@@ -60,15 +115,44 @@ impl Engine {
     // ---- loaders (all require open_package first) ----
     /// Reads manifest.json first. Success is what allows every other loader. Opening a package drops
     /// everything loaded from the previous one; the runtime settings are kept.
+    /// A caller that shares the engine behind a lock uses `open_order`, `Opened::from_dir` and `store_package`
+    /// instead.
     pub fn open_package(&mut self, dir: &FsPath) -> Result<PackageInfo> {
-        let info = crate::package::open_package(dir)?;
+        let ticket = self.opens.next_ticket();
+        self.store_package(ticket, Opened::from_dir(dir)?)
+    }
+    pub fn open_order(&self) -> OpenOrder {
+        self.opens.clone()
+    }
+    /// Stores a read package. Of overlapping opens the one asked for last wins, however long each read takes:
+    /// an earlier one that arrives after it is refused with PackageChanged and changes nothing. A failed open
+    /// stores nothing, so it does not refuse the others.
+    pub fn store_package(&mut self, ticket: OpenTicket, opened: Opened) -> Result<PackageInfo> {
+        if ticket.0 < self.stored {
+            return Err(EngineError::PackageChanged);
+        }
         let settings = std::mem::take(&mut self.settings);
+        let opens = self.opens.clone();
         let generation = self.generation + 1;
         *self = Engine::new();
         self.generation = generation;
+        self.opens = opens;
+        self.stored = ticket.0;
         self.settings = settings;
-        self.package = Some(info.clone());
-        Ok(info)
+        self.folder = opened.folder;
+        self.package = Some(opened.info.clone());
+        Ok(opened.info)
+    }
+    /// Refuses a folder other than the opened one. WHY: its files would be mixed with this package.
+    pub fn check_folder(&self, folder: &Folder) -> Result<()> {
+        self.opened()?;
+        match &folder.resolved {
+            Ok(resolved) if *resolved == self.folder => Ok(()),
+            Ok(_) => Err(EngineError::FolderMismatch(
+                folder.given.display().to_string(),
+            )),
+            Err(e) => Err(EngineError::Io(e.clone())),
+        }
     }
     pub fn load_lexicon(&mut self, _dir: &FsPath) -> Result<Vec<crate::lexicon::LexiconStats>> {
         self.opened()?;
@@ -76,19 +160,19 @@ impl Engine {
     }
     /// The vector files directly in `dir`, sorted by file name. Nothing is loaded.
     pub fn spaces(&self, dir: &FsPath) -> Result<Vec<SpaceInfo>> {
-        self.opened()?;
-        crate::vec_file::spaces(dir)
+        self.check_folder(&Folder::new(dir))?;
+        VectorSpace::list(dir)
     }
     /// Loads one space and returns its row count. Loading a space again replaces it; a failed load keeps the old one.
     /// A caller that shares the engine behind a lock uses `vector_ticket`, `VectorSpace::from_dir` and
     /// `insert_space` instead, so that searches do not wait for the file to be read.
     pub fn load_vectors(&mut self, dir: &FsPath, space_id: &str) -> Result<usize> {
-        let ticket = self.vector_ticket()?;
+        let ticket = self.vector_ticket(&Folder::new(dir))?;
         self.insert_space(ticket, VectorSpace::from_dir(dir, space_id)?)
     }
-    /// The ticket for a space read from a package folder. Fails until a package is open.
-    pub fn vector_ticket(&self) -> Result<LoadTicket> {
-        self.opened()?;
+    /// The ticket for a space read from `folder`. Fails until that folder is the open package.
+    pub fn vector_ticket(&self, folder: &Folder) -> Result<LoadTicket> {
+        self.check_folder(folder)?;
         Ok(self.load_ticket())
     }
     /// The ticket for a space built from memory, which needs no package.
@@ -167,7 +251,7 @@ impl Engine {
     }
     /// Reads graph.json (rows share `EdgeRow` with map.json). A missing file is an error: only ground is optional.
     pub fn load_graph(&mut self, dir: &FsPath) -> Result<GraphLoad> {
-        self.opened()?;
+        self.check_folder(&Folder::new(dir))?;
         let src = DirSource {
             root: dir.to_path_buf(),
         };
@@ -180,7 +264,7 @@ impl Engine {
     }
     /// Lazy. `available` is false when ground.jsonl is absent (a shared export has none, L0-1).
     pub fn load_ground(&mut self, dir: &FsPath) -> Result<GroundLoad> {
-        self.opened()?;
+        self.check_folder(&Folder::new(dir))?;
         let path = DirSource {
             root: dir.to_path_buf(),
         }
@@ -190,7 +274,7 @@ impl Engine {
     /// Reads ground.jsonl and names its unknown fields; nothing is loaded. A caller that shares the engine behind a
     /// lock uses `GroundCheck::from_dir` instead, so that others do not wait for the file to be read.
     pub fn check_ground(&self, dir: &FsPath) -> Result<GroundCheck> {
-        self.opened()?;
+        self.check_folder(&Folder::new(dir))?;
         GroundCheck::from_dir(dir)
     }
     pub fn ground_line(&self, i: usize) -> Result<crate::provenance::GroundLine> {

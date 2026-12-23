@@ -6,8 +6,10 @@
 //! Names equal core::entrypoints::ENTRYPOINTS. openPackage, spaces, loadVectors, checkGround, addSpace,
 //! searchSpace, mixRows and rowVectors are promises (index.d.ts); the other methods are still synchronous.
 //! Typed DTOs are used only for decided shapes; provisional ones (L7/L9/L10) pass serde_json::Value.
-use napi::bindgen_prelude::{AsyncTask, Float32Array, Uint32Array};
-use napi::{Env, Error, JsUnknown, Result, Status, Task};
+use napi::bindgen_prelude::{AsyncTask, Float32Array, ToNapiValue, Uint32Array};
+use napi::{
+    Env, Error, JsObject, JsTypedArray, JsUnknown, NapiValue, Result, Status, Task, TypedArrayType,
+};
 use napi_derive::napi;
 use serde_json::{json, Value};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -16,7 +18,7 @@ use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use vect_engine_core::mix::Mix;
 use vect_engine_core::provenance::GroundCheck;
 use vect_engine_core::vectors::{Fingerprint, Query, SearchOpts, SpaceInfo, VectorSpace};
-use vect_engine_core::{Engine, EngineError};
+use vect_engine_core::{Engine, EngineError, Folder, OpenOrder, Opened};
 
 fn err(e: EngineError) -> Error {
     Error::new(Status::GenericFailure, e.to_string())
@@ -119,7 +121,12 @@ impl Task for Job {
 
     fn resolve(&mut self, env: Env, output: Outcome) -> Result<JsUnknown> {
         match output {
-            Ok(v) => env.to_js_value(&v),
+            // WHY not env.to_js_value: it gives a BigInt above u32::MAX, unlike the synchronous methods.
+            // SAFETY: the value is created in `env` and handed back to it.
+            Ok(v) => unsafe {
+                let raw = ToNapiValue::to_napi_value(env.raw(), v)?;
+                JsUnknown::from_raw(env.raw(), raw)
+            },
             Err(f) => Err(rejection(env, f)?),
         }
     }
@@ -149,6 +156,24 @@ fn rejection(env: Env, f: Failure) -> Result<Error> {
     Ok(Error::from(e.into_unknown()))
 }
 
+// WHY: a synchronous method can carry `err.code` only by throwing a JS error built here.
+fn thrown(env: Env, e: EngineError) -> Error {
+    rejection(env, e.into()).unwrap_or_else(|e| e)
+}
+
+/// A copy of `row` in an ArrayBuffer of the JS engine. WHY not Float32Array::new: where external buffers are
+/// refused (Electron), napi 2 copies and then never frees the Rust vector.
+fn float32_array(env: Env, row: &[f32]) -> Result<JsTypedArray> {
+    let mut buffer = env.create_arraybuffer(std::mem::size_of_val(row))?;
+    // WHY native order: a typed array reads the bytes in the order of the machine.
+    for (to, x) in buffer.as_chunks_mut::<4>().0.iter_mut().zip(row) {
+        *to = x.to_ne_bytes();
+    }
+    buffer
+        .into_raw()
+        .into_typedarray(TypedArrayType::Float32, row.len(), 0)
+}
+
 type Rows = std::result::Result<Vec<Option<Vec<f32>>>, Failure>;
 
 /// rowVectors on a worker thread. WHY a second task type: `Job` answers with JSON values, which have no typed
@@ -162,7 +187,8 @@ pub struct RowsJob {
 #[napi]
 impl Task for RowsJob {
     type Output = Rows;
-    type JsValue = Vec<Option<Float32Array>>;
+    /// An array of Float32Array or null.
+    type JsValue = JsObject;
 
     fn compute(&mut self) -> Result<Rows> {
         Ok(guarded(|| {
@@ -172,7 +198,17 @@ impl Task for RowsJob {
 
     fn resolve(&mut self, env: Env, output: Rows) -> Result<Self::JsValue> {
         match output {
-            Ok(rows) => Ok(rows.into_iter().map(|r| r.map(Float32Array::new)).collect()),
+            Ok(rows) => {
+                let mut out = env.create_array_with_length(rows.len())?;
+                for (i, row) in rows.into_iter().enumerate() {
+                    let i = count(i)?;
+                    match row {
+                        Some(row) => out.set_element(i, float32_array(env, &row)?)?,
+                        None => out.set_element(i, env.get_null()?)?,
+                    }
+                }
+                Ok(out)
+            }
             Err(f) => Err(rejection(env, f)?),
         }
     }
@@ -201,6 +237,7 @@ pub struct JsSearchOpts {
 #[napi(js_name = "Engine")]
 pub struct JsEngine {
     inner: Arc<RwLock<Engine>>,
+    opens: OpenOrder,
 }
 
 // WHY: clippy asks for Default beside a public new(); JS only sees the constructor.
@@ -214,20 +251,35 @@ impl Default for JsEngine {
 impl JsEngine {
     #[napi(constructor)]
     pub fn new() -> Self {
+        let engine = Engine::new();
         Self {
-            inner: Arc::new(RwLock::new(Engine::new())),
+            opens: engine.open_order(),
+            inner: Arc::new(RwLock::new(engine)),
         }
     }
 
     #[napi]
     pub fn open_package(&self, dir: String) -> AsyncTask<Job> {
         let engine = self.inner.clone();
-        job(move || to_value(write(&engine).open_package(&safe_dir(dir)?)?))
+        // WHY numbered here, on the JS thread: the order of the calls decides which of overlapping opens wins.
+        let ticket = self.opens.next_ticket();
+        job(move || {
+            // WHY read before the lock: searches go on while the files are read.
+            let opened = Opened::from_dir(&safe_dir(dir)?)?;
+            to_value(write(&engine).store_package(ticket, opened)?)
+        })
     }
     #[napi]
     pub fn spaces(&self, dir: String) -> AsyncTask<Job> {
         let engine = self.inner.clone();
-        job(move || to_value(read(&engine).spaces(&safe_dir(dir)?)?))
+        job(move || {
+            let dir = safe_dir(dir)?;
+            // WHY the lock is dropped before the read: a waiting writer would hold up every search meanwhile.
+            // WHY resolved first: the disk is not read under the lock.
+            let folder = Folder::new(&dir);
+            read(&engine).check_folder(&folder)?;
+            to_value(VectorSpace::list(&dir)?)
+        })
     }
     #[napi]
     pub fn load_vectors(&self, dir: String, space_id: String) -> AsyncTask<Job> {
@@ -235,7 +287,9 @@ impl JsEngine {
         job(move || {
             let dir = safe_dir(dir)?;
             // WHY three steps: the file is read and checked without a lock, so searches go on meanwhile.
-            let ticket = read(&engine).vector_ticket()?;
+            // WHY resolved first: the disk is not read under the lock.
+            let folder = Folder::new(&dir);
+            let ticket = read(&engine).vector_ticket(&folder)?;
             let space = VectorSpace::from_dir(&dir, &space_id)?;
             to_value(write(&engine).insert_space(ticket, space)?)
         })
@@ -246,11 +300,14 @@ impl JsEngine {
         job(move || {
             let dir = safe_dir(dir)?;
             // WHY the lock is dropped before the read: the file is large, and loads must not wait for it.
-            read(&engine).kb_info()?;
+            // WHY resolved first: the disk is not read under the lock.
+            let folder = Folder::new(&dir);
+            read(&engine).check_folder(&folder)?;
             to_value(GroundCheck::from_dir(&dir)?)
         })
     }
-    #[napi]
+    // WHY catch_unwind: napi 2 panics on a BigInt inside `space` while it reads the arguments.
+    #[napi(catch_unwind)]
     pub fn add_space(&self, space: Value, refs: Vec<String>, data: Float32Array) -> AsyncTask<Job> {
         let engine = self.inner.clone();
         // WHY copy now: a typed array belongs to the JS thread.
@@ -263,7 +320,8 @@ impl JsEngine {
             to_value(write(&engine).insert_space(ticket, space)?)
         })
     }
-    #[napi]
+    // WHY catch_unwind: the same for a BigInt inside `query.fingerprint`.
+    #[napi(catch_unwind)]
     pub fn search_space(
         &self,
         space_id: String,
@@ -332,10 +390,10 @@ impl JsEngine {
             .and_then(count)
     }
     #[napi]
-    pub fn load_graph(&mut self, dir: String) -> Result<Value> {
+    pub fn load_graph(&mut self, env: Env, dir: String) -> Result<Value> {
         let r = write(&self.inner)
             .load_graph(Path::new(&dir))
-            .map_err(err)?;
+            .map_err(|e| thrown(env, e))?;
         serde_json::to_value(r).map_err(|e| Error::from_reason(e.to_string()))
     }
     #[napi]
@@ -345,10 +403,10 @@ impl JsEngine {
             .map_err(err)
     }
     #[napi]
-    pub fn load_ground(&mut self, dir: String) -> Result<Value> {
+    pub fn load_ground(&mut self, env: Env, dir: String) -> Result<Value> {
         let r = write(&self.inner)
             .load_ground(Path::new(&dir))
-            .map_err(err)?;
+            .map_err(|e| thrown(env, e))?;
         serde_json::to_value(r).map_err(|e| Error::from_reason(e.to_string()))
     }
     // PROVISIONAL loaders: format of L7 / L9 / L10 undecided.
