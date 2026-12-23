@@ -1,6 +1,6 @@
 {
   "name": "@1abcdefggs/vect-or-engine",
-  "version": "0.3.15",
+  "version": "0.4.0",
   "description": "Ultra-fast local-first vector search (HNSW + SIMD) and real-time semantic document linting native engine in Rust with zero-overhead N-API bindings for Node.js and Electron.",
   "main": "index.js",
   "types": "index.d.ts",
@@ -63,6 +63,7 @@
     "test": "node test/test-napi.js && node test/test-build-off-lock.js && node test/test-load-from-string.js && node test/test-load-off-lock.js",
     "artifacts": "napi artifacts",
     "build": "napi build --platform --release --features napi,cache",
+    "build:engine-v4": "node scripts/build-engine-v4.mjs",
     "build:debug": "napi build --platform --features napi,cache",
     "version": "napi version",
     "check:engine": "node scripts/engine-build-check.mjs"

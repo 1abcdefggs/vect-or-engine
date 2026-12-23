@@ -32,6 +32,10 @@ jobs:
       - name: Build Native Addon (.node)
         run: npm run build
 
+      # WHY a second step: engine-v4 is its own workspace, which `npm run build` does not compile
+      - name: Build engine-v4 Addon (.node)
+        run: npm run build:engine-v4
+
       - name: Check engine build matches HEAD
         run: npm run check:engine
 
@@ -39,6 +43,18 @@ jobs:
         run: |
           cargo test --quiet
           npm test
+
+      # WHY only the core crate: the same set as the Rust CI job; the Node test of the shell needs a vect-or-generate checkout
+      - name: Run engine-v4 tests
+        run: cargo test --quiet --locked --manifest-path engine-v4/Cargo.toml -p vect-engine-core
+
+      # WHY before the upload and publish: a package without the file, or with one that does not load, breaks VectOrEdit
+      - name: Check the engine-v4 addon is packed and loads
+        run: |
+          $name = 'vect-engine-v4.win32-x64-msvc.node'
+          $packed = (npm pack --dry-run --json | ConvertFrom-Json)[0].files.path
+          if ($packed -notcontains $name) { throw "$name is missing from npm pack" }
+          node -e "const { Engine } = require('./vect-engine-v4.win32-x64-msvc.node'); if (typeof Engine?.prototype.openPackage !== 'function') process.exit(1)"
 
       - name: Upload Binary to GitHub Release
         if: github.event_name == 'release'

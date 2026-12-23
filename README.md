@@ -234,6 +234,8 @@ The full procedure, reports and reproduction script are in [verification/recall]
 ```bash
 npm install
 npm run build
+# Windows x64: the engine-v4 addon (vect-engine-v4.win32-x64-msvc.node)
+npm run build:engine-v4
 ```
 
 The N-API bindings sit behind the `napi` Cargo feature. `npm run build` passes `--features napi,cache` and produces the `.node` addon. A plain `cargo build` compiles the core engine and the CLI without N-API:
