@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 The MCP request gate described below was added and then removed together with the server in 0.3.14 (S9).
 
 ### Security
+- Updated `serde_json` to 1.0.157 in `Cargo.lock` (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), and moved off the yanked `serde` 1.0.229 and `pin-project-lite` 0.2.17
 - MCP server ran any request without a gate (Copilot code-scanning AI finding on PR #17, "Excessive agency risk"). Added before dispatch: `Host` / `Origin` must be `127.0.0.1` or `localhost` (HTTP 403), an opt-in bearer token via `MCP_AUTH_TOKEN` (HTTP 401), and `load` paths must resolve, links included, under `KB_ALLOWED_ROOT` (default: the repository; checked as written before any file access, then after resolving links). **Behaviour change**: `load` outside the repository now needs `KB_ALLOWED_ROOT`
 - The server logs a warning at startup when `MCP_AUTH_TOKEN` is not set; the token stays opt-in (owner decision 2026-11-04)
 
 ### Added
+- `verification/advisories/`: Rust advisory reference data (GitHub Advisory Database, critical, fetched 2026-11-05), the fetch and cross-check scripts, and the results of 2026-11-05 and 2026-12-23
 - `npm run check:engine` (`scripts/engine-build-check.mjs`): compares `buildInfo().gitHash` of the built `.node` with HEAD and reports ok, warn, stale-source, stale or unknown; exit 1 for stale and unknown. The publish workflow runs it after the build (PR #25)
 - Tests: `test/test-engine-build-check.mjs` (7 verdict cases on the git history) and `test/test-match-modes.js`; the `Rust` CI workflow checks out the full history and runs the build-check tests on Node.js 24 (PR #26)
 
